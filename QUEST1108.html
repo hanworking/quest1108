@@ -1372,7 +1372,7 @@
             if (lightOn) {
               caught++;
               Sound.bad();
-              showToast(`💡 불 켜졌을 때 동작 금지!! (${caught}/3)`);
+              showToast(`💡 불 켜졌을 때 움직여 들켰다! (${caught}/3)`);
               checkFailOrContinue(true);
               return;
             }
@@ -1725,9 +1725,9 @@
                   <div class="text-center space-y-2.5">
                     <div class="text-base font-bold text-rose-600">🖐 탈출 실패 🖐</div>
                     <div class="text-4xl">🐶🔒</div>
-                    <p class="text-xs font-bold">Nooah: "절대 안돼"<br/></p>
-                    <button disabled class="retro-btn w-full py-2 text-xs">1. 다시 시도하시겠습니까?</button>
-                    <button id="p-spend" class="retro-btn btn-amber w-full py-2.5 text-xs">2. Nooah와 시간보내기</button>
+                    <p class="text-xs font-bold">Nooah: "절대 안돼"<br/>결과는 하나뿐!</p>
+                    <button disabled class="retro-btn w-full py-2 text-xs">1. 다시 시도하시겠습니까? (안눌림)</button>
+                    <button id="p-spend" class="retro-btn btn-amber w-full py-2.5 text-xs">2. Nooah와 시간보내기 (행복도 100%)</button>
                   </div>
                 `, true);
                 document.getElementById("p-spend").onclick = () => {
@@ -1751,7 +1751,7 @@
       if (!skipPopup) {
         openMissionPopup(
           "🔮 댕댕이가 아른거려요! 어떡하죠? 🔮",
-          마음이 복잡할 때는<br/>호랑이 Young을 찾아가 보세요!<br/><br/>Young: "고민이 있다고?"<br/><b>Pishow: “강아지를 입양해도 될까요..?”</b>,
+          `Young: "고민이 있다고?"<br/>마음이 복잡할 때는 호랑이 Young을 찾아가 보세요!<br/><b>“강아지를 입양해도 될까요..?”</b>`,
           startTarotGame
         );
       } else startTarotGame();
