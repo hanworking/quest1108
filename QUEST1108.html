@@ -19,7 +19,7 @@
       --shadow: #170f0b;
     }
 
-- {
+    * {
       box-sizing: border-box;
       user-select: none;
       -webkit-tap-highlight-color: transparent;
@@ -550,7 +550,7 @@
         bad: ["헌팅", "인스타", "태블릿", "폭탄주", "술게임", "할로윈", "홍대", "술", "게임"]
       },
       // Ch.4 노을 마을 6개 선물박스 + 중앙 골드박스 정확한 % 좌표
-     memories: [
+      memories: [
         { id: "m1", left: 37, top: 20, date: "추억 #1", icon: "🌉", title: "잠수교", comment: "한강 바람 맞으며 마지막 잠수교 라이딩! 나는 흑심만 가득했지❤.", photo: "mem_0_jamsugyo.png" },
         { id: "m2", left: 79, top: 15, date: "추억 #2", icon: "🌊", title: "강릉 여행", comment: "모든 순간이 행복하고, 1박 2일이 짧게 느껴졌던 강릉", photo: "mem_1_gangneung.png" },
         { id: "m3", left: 13, top: 61, date: "추억 #3", icon: "🏡", title: "춘천 여행", comment: "아직은 어색하고 설렜던 춘천.", photo: "mem_2_chuncheon.png" },
@@ -893,25 +893,25 @@
     }
 
     function playMotoTransition(msg, nextScene, bgKey) {
-  clearHitboxes();
-  hideSceneCaption();
-  controlsBar.classList.add("hidden-bar");
-  transitionMsg = msg;
-  transitionNext = nextScene;
-  transitionTimer = 95;
-  state.scene = "transition_moto";
-  
-  // bgKey를 직접 주면 그 배경을 쓰고, 없으면 넘어갈 씬에 맞춰 배경을 설정합니다.
-  const targetBg = bgKey || (nextScene === "ch1_s1" ? "prologue" : nextScene === "ch2_s2" ? "ch2_1" : "ch1_1");
-  setBackground(targetBg);
-  
-  setMission("");
-  Sound.good();
-  updateHUD();
-}
+      clearHitboxes();
+      hideSceneCaption();
+      controlsBar.classList.add("hidden-bar");
+      transitionMsg = msg;
+      transitionNext = nextScene;
+      transitionTimer = 95;
+      state.scene = "transition_moto";
+      
+      // bgKey를 직접 주면 그 배경을 쓰고, 없으면 넘어갈 씬에 맞춰 배경을 설정합니다.
+      const targetBg = bgKey || (nextScene === "ch1_s1" ? "prologue" : nextScene === "ch2_s2" ? "ch2_1" : "ch1_1");
+      setBackground(targetBg);
+      
+      setMission("");
+      Sound.good();
+      updateHUD();
+    }
 
     /**
-- 프롤로그: 입양 신청서 & 심사 탈락
+     * 프롤로그: 입양 신청서 & 심사 탈락
      */
     function openPrologueAdoptionModal() {
       Sound.beep();
@@ -953,7 +953,7 @@
     }
 
     /**
-- Ch.1-1: 대부도 (bg_ch1_1.png 비율 고정 + 어설픈 사각형 제거 + 정확한 터치 영역)
+     * Ch.1-1: 대부도 (배경 먼저 감상 -> 버튼 클릭 시 미션 팝업)
      */
     function setupCh1Stage1(skipPopup) {
       setBackground("ch1_1");
@@ -966,10 +966,16 @@
       setMission("기회: 3/3 · 상점을 터치하거나 걸어가 확인!");
 
       if (!skipPopup) {
-        openMissionPopup(
-          "📜 전설의 호빵을 찾아라!",
-          `댕댕이의 배에서 꼬르륵 소리가 나고 있어요.<br/>대부도의 전설로 내려오는 호빵을 구매해<br/>댕댕이의 행복도를 올려주세요!<br/><span class="text-rose-700 font-bold text-xs">*딱 3번만 선택할 수 있어요*</span>`,
-          () => showToast("7곳 상점 중 3곳을 직접 터치하거나 걸어가 A 누르세요!")
+        showSceneCaption(
+          "🌊 노을 지는 대부도! 어디선가 고소한 냄새가 납니다.",
+          "미션 확인하기 ▶",
+          () => {
+            openMissionPopup(
+              "📜 전설의 호빵을 찾아라!",
+              `댕댕이의 배에서 꼬르륵 소리가 나고 있어요.<br/>대부도의 전설로 내려오는 호빵을 구매해<br/>댕댕이의 행복도를 올려주세요!<br/><span class="text-rose-700 font-bold text-xs">*딱 3번만 선택할 수 있어요*</span>`,
+              () => showToast("7곳 상점 중 3곳을 직접 터치하거나 걸어가 A 누르세요!")
+            );
+          }
         );
       }
     }
@@ -1057,16 +1063,22 @@
     }
 
     /**
-- Ch.1-2: 동굴 탐험 (좀비 니키 추격전)
+     * Ch.1-2: 동굴 탐험 (배경 먼저 감상 -> 버튼 클릭 시 미션 팝업)
      */
     function setupCh1Stage2(skipPopup) {
       setBackground("ch1_2");
       resetZombieRun();
       if (!skipPopup) {
-        openMissionPopup(
-          "📜 좀비 니키를 피해 탈출하고 살아남으세요!",
-          `평화로운 동굴에 광기서린 <b>니키</b>가 출몰했습니다.<br/>우측 하단 출구 문(🚪)으로 탈출하세요!<br/><span class="text-rose-700 font-bold text-xs">목숨: ❤️❤️❤️ (3개)</span>`,
-          () => { zombieState.active = true; }
+        showSceneCaption(
+          "🦇 어두컴컴한 동굴... 저기 수상한 기운이 느껴집니다.",
+          "미션 확인하기 ▶",
+          () => {
+            openMissionPopup(
+              "📜 좀비 니키를 피해 탈출하고 살아남으세요!",
+              `평화로운 동굴에 광기서린 <b>니키</b>가 출몰했습니다.<br/>우측 하단 출구 문(🚪)으로 탈출하세요!<br/><span class="text-rose-700 font-bold text-xs">목숨: ❤️❤️❤️ (3개)</span>`,
+              () => { zombieState.active = true; }
+            );
+          }
         );
       } else {
         zombieState.active = true;
@@ -1139,13 +1151,12 @@
     }
 
     /**
-- Ch.2-1: 뜻밖의 밤 산책 (배경 먼저 감상 -> 미션 팝업 -> 두더지형 랜덤 열쇠 & 가짜 열쇠 퍼즐)
+     * Ch.2-1: 뜻밖의 밤 산책 (배경 먼저 감상 -> 미션 팝업 -> 두더지형 랜덤 열쇠 & 가짜 열쇠 퍼즐)
      */
     function setupCh2Stage1(skipPopup) {
       setBackground("ch2_1");
       setMission("야간통행 금지령이 내려진 밤 마을");
       if (!skipPopup) {
-        // 배경 사진(bg_ch2_1.png)이 가려지지 않도록 하단 대화창으로 먼저 보여주기
         showSceneCaption(
           "🌙 고요한 밤, 울타리 안에 갇힌 댕댕이가 꼬리를 흔들며 쳐다봅니다...",
           "자물쇠 열러 가기 ▶",
@@ -1169,11 +1180,10 @@
       let caught = 0;
       let collected = 0;
       const goal = 6;
-      let board = Array(25).fill(null); // null | "real" | "fake"
+      let board = Array(25).fill(null);
 
       function spawnMoles() {
         board = Array(25).fill(null);
-        // 불이 꺼졌을 때 진짜 열쇠 2~3개 + 가짜 함정 2개 랜덤 배치
         const indices = Array.from({ length: 25 }, (_, i) => i).sort(() => Math.random() - 0.5);
         const realCount = lightOn ? 1 : 2 + Math.floor(Math.random() * 2);
         const fakeCount = 2;
@@ -1279,7 +1289,7 @@
     }
 
     /**
-- Ch.2-2: Happy *****day (집 안 풍경 -> 똑똑! 문 열어보러 가기 -> 도시락 가방 사진 -> 박스 열어보기 -> 편지/고양이 -> 미니게임)
+     * Ch.2-2: Happy *****day (집 안 풍경 -> 똑똑! 문 열어보러 가기 -> 도시락 가방 사진 -> 박스 열어보기 -> 편지/고양이 -> 미니게임)
      */
     function setupCh2Stage2(skipPopup) {
       setBackground("ch2_2");
@@ -1398,7 +1408,7 @@
     }
 
     /**
-- Ch.2-3: 금빛 은행나무
+     * Ch.2-3: 금빛 은행나무 (배경 먼저 감상 -> 버튼 클릭 시 미션 팝업)
      */
     function setupCh2Stage3(skipPopup) {
       setBackground("ch2_3");
@@ -1406,10 +1416,16 @@
       for (let i = 0; i < 18; i++) ginkgoState.leaves.push({ x: Math.random() * 100, y: Math.random() * 100, s: 0.2 + Math.random() * 0.28 });
       setMission("빨간 하트(❤️) 5개를 터치하세요!");
       if (!skipPopup) {
-        openMissionPopup(
-          "📜 은행나무가 주는 선물을 받아요!",
-          `금빛 은행나무 아래 떨어지는 <br/>빨간 하트(❤️) 5개를 터치해<br/>행복해지세요!<br/><br/><span class="text-xs text-rose-700 font-bold">(*검정하트/빨간원 3번 실수 시 실패)</span>`,
-          () => { setBackground("ch2_3_play"); ginkgoState.active = true; ginkgoState.lastTs = Date.now(); }
+        showSceneCaption(
+          "🍂 온통 노랗게 물든 금빛 은행나무 길에 도착했습니다.",
+          "미션 확인하기 ▶",
+          () => {
+            openMissionPopup(
+              "📜 은행나무가 주는 선물을 받아요!",
+              `금빛 은행나무 아래 떨어지는 <br/>빨간 하트(❤️) 5개를 터치해<br/>행복해지세요!<br/><br/><span class="text-xs text-rose-700 font-bold">(*검정하트/빨간원 3번 실수 시 실패)</span>`,
+              () => { setBackground("ch2_3_play"); ginkgoState.active = true; ginkgoState.lastTs = Date.now(); }
+            );
+          }
         );
       } else {
         setBackground("ch2_3_play");
@@ -1463,17 +1479,23 @@
     }
 
     /**
-- Ch.3-1: 어지러운 핼러윈 밤
+     * Ch.3-1: 어지러운 핼러윈 밤 (배경 먼저 감상 -> 버튼 클릭 시 미션 팝업)
      */
     function setupCh3Stage1(skipPopup) {
       setBackground("ch3_1");
       setMission("너무 어지러워... 진심 단어를 찾으세요!");
       stageFrame.classList.add("drunk-sway");
       if (!skipPopup) {
-        openMissionPopup(
-          "📜 어지러워도 할건 해야죠!",
-          `수많은 인파 사이에서 댕댕이를 놓친 당신!<br/>진심 단어 5개를 선택하세요 (오답 3번 시 실패)`,
-          startHalloweenWords
+        showSceneCaption(
+          "🎃 시끌벅적한 핼러윈 밤! 머리가 핑핑 돕니다...",
+          "미션 확인하기 ▶",
+          () => {
+            openMissionPopup(
+              "📜 어지러워도 할건 해야죠!",
+              `수많은 인파 사이에서 댕댕이를 놓친 당신!<br/>진심 단어 5개를 선택하세요 (오답 3번 시 실패)`,
+              startHalloweenWords
+            );
+          }
         );
       } else startHalloweenWords();
     }
@@ -1535,16 +1557,22 @@
     }
 
     /**
-- Ch.3-2: 그만 할래!
+     * Ch.3-2: 그만 할래! (배경 먼저 감상 -> 버튼 클릭 시 미션 팝업)
      */
     function setupCh3Stage2(skipPopup) {
       setBackground("ch3_2");
       setMission("파티 탈퇴를 시도하세요!");
       if (!skipPopup) {
-        openMissionPopup(
-          "📜 이 파티 이제 그만하고 싶어!",
-          `Pishow: "나는 네 이름 말고는 몰라"<br/>Nooah: "…"<br/><br/>문을 박차고 나가면 파티를 탈퇴할 수 있습니다!`,
-          startPartyLeaveBoard
+        showSceneCaption(
+          "☕ 조용한 카페... 이제 솔직한 마음을 정리할 시간입니다.",
+          "미션 확인하기 ▶",
+          () => {
+            openMissionPopup(
+              "📜 이 파티 이제 그만하고 싶어!",
+              `Pishow: "나는 네 이름 말고는 몰라"<br/>Nooah: "…"<br/><br/>문을 박차고 나가면 파티를 탈퇴할 수 있습니다!`,
+              startPartyLeaveBoard
+            );
+          }
         );
       } else startPartyLeaveBoard();
     }
@@ -1593,16 +1621,22 @@
     }
 
     /**
-- Ch.3-3: 호랑이 Young 타로
+     * Ch.3-3: 호랑이 Young 타로 (배경 먼저 감상 -> 버튼 클릭 시 미션 팝업)
      */
     function setupCh3Stage3(skipPopup) {
       setBackground("ch3_3");
       setMission("호랑이 Young의 타로카드");
       if (!skipPopup) {
-        openMissionPopup(
-          "🔮 댕댕이가 아른거려요! 어떡하죠? 🔮",
-          `마음이 복잡할 때는<br/>호랑이 Young을 찾아가 보세요!<br/><br/>Young: "고민이 있다고?"<br/><b>Pishow: “강아지를 입양해도 될까요..?”</b>`,
-          startTarotGame
+        showSceneCaption(
+          "🔮 신비로운 분위기 속, 호랑이 Young이 수정구슬을 바라봅니다.",
+          "타로 보러 가기 ▶",
+          () => {
+            openMissionPopup(
+              "🔮 댕댕이가 아른거려요! 어떡하죠? 🔮",
+              `마음이 복잡할 때는<br/>호랑이 Young을 찾아가 보세요!<br/><br/>Young: "고민이 있다고?"<br/><b>Pishow: “강아지를 입양해도 될까요..?”</b>`,
+              startTarotGame
+            );
+          }
         );
       } else startTarotGame();
     }
@@ -1680,7 +1714,7 @@
     }
 
     /**
-- Ch.4: 새로운 모험 (보물찾기)
+     * Ch.4: 새로운 모험 (보물찾기)
      */
     function setupCh4() {
       setBackground("ch4");
