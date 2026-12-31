@@ -268,6 +268,7 @@
     }
     #title-card-overlay.hidden {
       display: none !important;
+      pointer-events: none !important;
     }
     #title-card-img {
       position: absolute;
@@ -829,7 +830,17 @@ const titleCardOverlay = document.getElementById("title-card-overlay");
       setTimeout(() => { titleCardLock = false; }, 250);
     }
 
-    titleCardOverlay.onclick = advanceTitleCard;
+    titleCardOverlay.onclick = () => {
+      if (titleCardOverlay.classList.contains("hidden")) return;
+      try { Sound.beep(); } catch (e) {}
+      try {
+        showNextTitleCard();
+      } catch (err) {
+        console.error("간지 전환 오류:", err);
+        titleCardOverlay.classList.add("hidden");
+        isLocked = false;
+      }
+    };
     // 이미지 원본 비율에 맞춰 stage-content 크기를 정확히 고정 (히트박스 좌표 밀림 방지)
     function syncStageContentBox() {
       const fr = stageFrame.getBoundingClientRect();
