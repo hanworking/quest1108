@@ -19,7 +19,7 @@
       --shadow: #170f0b;
     }
 
-    * {
+  * {
       box-sizing: border-box;
       user-select: none;
       -webkit-tap-highlight-color: transparent;
@@ -805,57 +805,39 @@ function showNextTitleCard() {
       titleCardOverlay.classList.remove("hidden");
     }
 
-      const key = titleCardQueue.shift();
-      const card = GAME_DATA.titleCards[key];
-      if (!card) {
-        showNextTitleCard();
-        return;
-      }
-
-      isLocked = true;
-      hideSceneCaption();
-      setMission("");
-      titleCardImg.style.display = "none";
-      titleCardImg.style.opacity = "0";
-      titleCardFallback.classList.add("hidden");
-      tcfSub.textContent = "";
-      tcfTitle.textContent = "";
-
-      titleCardImg.onload = () => {
-        titleCardImg.style.display = "block";
-        titleCardImg.style.opacity = "1";
-        titleCardFallback.classList.add("hidden");
-        tcfSub.textContent = "";
-        tcfTitle.textContent = "";
-      };
-      titleCardImg.onerror = () => {
-        titleCardImg.style.display = "none";
-        titleCardImg.style.opacity = "0";
-        tcfSub.textContent = card.sub;
-        tcfTitle.textContent = card.title;
-        titleCardFallback.classList.remove("hidden");
-      };
-      titleCardImg.src = ASSET_BASE + card.file;
-      if (titleCardImg.complete && titleCardImg.naturalWidth > 0) {
-        titleCardImg.style.display = "block";
-        titleCardImg.style.opacity = "1";
-        titleCardFallback.classList.add("hidden");
-        tcfSub.textContent = "";
-        tcfTitle.textContent = "";
-      }
-
-      titleCardOverlay.classList.remove("hidden");
-    }
-
     function advanceTitleCard(e) {
       if (titleCardOverlay.classList.contains("hidden") || titleCardLock) return;
-      if (e) e.preventDefault();
+      if (e) e.stopPropagation();
       titleCardLock = true;
-      Sound.beep();
+      try { Sound.beep(); } catch (err) {}
       showNextTitleCard();
       setTimeout(() => { titleCardLock = false; }, 220);
     }
 
+    function showTitleCards(cardKeys, onComplete) {
+      if (!cardKeys || cardKeys.length === 0) {
+        if (onComplete) onComplete();
+        return;
+      }
+      controlsBar.classList.add("hidden-bar");
+      titleCardQueue = cardKeys.slice();
+      titleCardCallback = onComplete;
+      showNextTitleCard();
+    }
+
+    function transitionToScene(sceneName, customCards) {
+      const cards = Array.isArray(customCards) ? customCards : (GAME_DATA.sceneTitleSequence[sceneName] || []);
+      if (cards.length > 0) {
+        closeModal();
+        hideSceneCaption();
+        clearHitboxes();
+        showTitleCards(cards, () => goScene(sceneName));
+      } else {
+        goScene(sceneName);
+      }
+    }
+
+    titleCardOverlay.onclick = advanceTitleCard;
     function showTitleCards(cardKeys, onComplete) {
       if (!cardKeys || cardKeys.length === 0) {
         if (onComplete) onComplete();
