@@ -1152,7 +1152,7 @@
           () => {
             openMissionPopup(
               "📜 야간통행 금지령이 내려진 댕댕이의 일탈을 도우세요!",
-              `불이 꺼졌을 때만 <b>진짜 열쇠(🔑)</b>가 튀어나온 칸을 눌러주세요!<br/><span class="text-rose-700 font-bold text-xs">가짜 함정(💣)이나 불 켜진 동안(💡) 누르면 들킵니다! (3번 들킴 실패)</span>`,
+              `불이 꺼졌을 때만 <b>진짜 열쇠(🔑)</b>가 튀어나온 칸을 눌러주세요!<br/><br/><span class="text-rose-700 font-bold text-xs">가짜 함정(💣)이나 불 켜진 동안(💡) 누르면 들킵니다! <br/>(*3번 들킴 실패)</span>`,
               startLockPuzzle
             );
           }
@@ -1408,7 +1408,7 @@
       if (!skipPopup) {
         openMissionPopup(
           "📜 은행나무가 주는 선물을 받아요!",
-          `금빛 은행나무 아래 떨어지는 빨간 하트(❤️) 5개를<br/>터치해 행복해지세요!<br/><span class="text-xs text-rose-700 font-bold">(검정하트/빨간원 3번 실수 시 실패)</span>`,
+          `금빛 은행나무 아래 떨어지는 <br/>빨간 하트(❤️) 5개를 터치해<br/>행복해지세요!<br/><br/><span class="text-xs text-rose-700 font-bold">(*검정하트/빨간원 3번 실수 시 실패)</span>`,
           () => { setBackground("ch2_3_play"); ginkgoState.active = true; ginkgoState.lastTs = Date.now(); }
         );
       } else {
@@ -1454,7 +1454,7 @@
           <div class="text-center space-y-2.5">
             <div class="text-base font-bold text-emerald-700">🎉 하트 받기 성공 🎉</div>
             <div class="text-4xl">🥟</div>
-            <p class="text-xs">축제 만두를 받았어요! (에너지 & 행복도 상승)<br/><span class="text-rose-700 font-bold">앗! 갑자기 Nooah가 사라졌다!</span></p>
+            <p class="text-xs">축제 만두를 받았어요! (에너지 & 행복도 상승)<br/><br/><span class="text-rose-700 font-bold">앗! 갑자기 Nooah가 사라졌다!</span></p>
             <button id="gk-next" class="retro-btn btn-purple w-full py-2 text-xs">◈ Chapter 3 "보스전" ▶</button>
           </div>
         `);
