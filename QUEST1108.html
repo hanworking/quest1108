@@ -504,7 +504,7 @@
         </div>
 
         <!-- 도감 & 챕터 이동 모달 -->
-        <div id="codex-modal" class="hidden absolute inset-0 bg-black/75 z-50 flex items-center justify-center p-2.5">
+        <div id="codex-modal" class="hidden absolute inset-0 bg-black/75 z-80 flex items-center justify-center p-2.5">
           <div class="retro-panel w-full max-w-[360px] max-h-[90%] flex flex-col overflow-hidden">
             <div class="flex items-center justify-between px-3 py-2 bg-amber-200 border-b-2 border-[#2b211a]">
               <h2 class="text-xs font-bold">📖 QUEST-1108 도감 & 챕터</h2>
@@ -829,9 +829,7 @@ const titleCardOverlay = document.getElementById("title-card-overlay");
       setTimeout(() => { titleCardLock = false; }, 250);
     }
 
-    titleCardOverlay.addEventListener("pointerdown", advanceTitleCard);
-    titleCardOverlay.addEventListener("click", advanceTitleCard);
-    titleCardOverlay.addEventListener("touchend", advanceTitleCard, { passive: false });
+    titleCardOverlay.onclick = advanceTitleCard;
     // 이미지 원본 비율에 맞춰 stage-content 크기를 정확히 고정 (히트박스 좌표 밀림 방지)
     function syncStageContentBox() {
       const fr = stageFrame.getBoundingClientRect();
