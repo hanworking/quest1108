@@ -762,7 +762,7 @@
     let ginkgoState = { active: false, score: 0, target: 5, fakeHits: 0, timeLeft: 25, items: [], spawnCd: 14, lastTs: 0, leaves: [] };
     let lockTimer = null;
 
-    function showNextTitleCard() {
+function showNextTitleCard() {
       if (titleCardQueue.length === 0) {
         titleCardOverlay.classList.add("hidden");
         isLocked = false;
@@ -771,6 +771,39 @@
         if (cb) cb();
         return;
       }
+
+      const key = titleCardQueue.shift();
+      const card = GAME_DATA.titleCards[key];
+      if (!card) {
+        showNextTitleCard();
+        return;
+      }
+
+      isLocked = true;
+      hideSceneCaption();
+      setMission("");
+      titleCardFallback.classList.add("hidden");
+      tcfSub.textContent = "";
+      tcfTitle.textContent = "";
+
+      const nextUrl = ASSET_BASE + card.file;
+      titleCardImg.onload = () => {
+        titleCardImg.style.display = "block";
+        titleCardImg.style.opacity = "1";
+        titleCardFallback.classList.add("hidden");
+      };
+      titleCardImg.onerror = () => {
+        titleCardImg.style.display = "none";
+        tcfSub.textContent = card.sub;
+        tcfTitle.textContent = card.title;
+        titleCardFallback.classList.remove("hidden");
+      };
+
+      titleCardImg.src = nextUrl;
+      titleCardImg.style.display = "block";
+      titleCardImg.style.opacity = "1";
+      titleCardOverlay.classList.remove("hidden");
+    }
 
       const key = titleCardQueue.shift();
       const card = GAME_DATA.titleCards[key];
@@ -846,7 +879,16 @@
       }
     }
 
-    titleCardOverlay.addEventListener("pointerdown", advanceTitleCard);
+function advanceTitleCard(e) {
+      if (titleCardOverlay.classList.contains("hidden") || titleCardLock) return;
+      if (e) e.stopPropagation();
+      titleCardLock = true;
+      try { Sound.beep(); } catch (err) {}
+      showNextTitleCard();
+      setTimeout(() => { titleCardLock = false; }, 250);
+    }
+
+    titleCardOverlay.onclick = advanceTitleCard;
 
     function syncStageContentBox() {
       const fr = stageFrame.getBoundingClientRect();
