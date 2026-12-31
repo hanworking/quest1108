@@ -126,7 +126,7 @@
       justify-content: center;
     }
 
-    /* 실제 이미지와 히트박스/캔버스를 1:1로 정확히 겹치는 내부 래퍼 */
+    /* 실제 이미지 + 히트박스 + 캔버스를 1:1로 묶는 내부 래퍼 */
     #stage-content {
       position: relative;
       width: 100%;
@@ -144,7 +144,7 @@
       object-position: center;
       image-rendering: pixelated;
       pointer-events: none;
-      transition: opacity 0.25s ease;
+      transition: opacity 0.2s ease;
     }
 
     /* 인트로 전용 오버레이 */
@@ -181,7 +181,7 @@
       touch-action: manipulation;
     }
     #title-card-overlay.hidden {
-      display: none;
+      display: none !important;
     }
     #title-card-img {
       position: absolute;
@@ -206,7 +206,7 @@
       pointer-events: none;
     }
     #title-card-fallback.hidden {
-      display: none;
+      display: none !important;
     }
     .tap-blink {
       animation: tapBlink 1.3s ease-in-out infinite;
@@ -461,15 +461,15 @@
     <main id="game-wrap" class="retro-panel p-1 relative">
       <div id="stage-frame">
         <div id="stage-content">
-          <img id="stage-bg-img" alt="stage background" />
+          <img id="stage-bg-img" alt="" />
           <canvas id="game-canvas"></canvas>
           <div id="hitbox-layer"></div>
 
           <!-- 인트로 전용 오버레이 -->
           <div id="intro-overlay">
-            <span class="intro-pill bg-amber-200 text-[#2b211a]" style="left: 38%; top: 84%;">???</span>
-            <span class="intro-pill bg-[#fff8e7] text-[#2b211a]" style="left: 62%; top: 84%;">Pishow</span>
-            <div style="position:absolute; left:50%; bottom:3.2%; transform:translateX(-50%); pointer-events:auto;">
+            <span class="intro-pill bg-amber-200 text-[#2b211a]" style="left: 38%; top: 80%;">???</span>
+            <span class="intro-pill bg-[#fff8e7] text-[#2b211a]" style="left: 62%; top: 80%;">Pishow</span>
+            <div style="position:absolute; left:50%; bottom:5%; transform:translateX(-50%); pointer-events:auto;">
               <button id="btn-start" class="retro-btn btn-amber px-8 py-2.5 text-sm sm:text-base tracking-wider whitespace-nowrap">
                 ▶ GAME START
               </button>
@@ -479,7 +479,7 @@
 
         <!-- 챕터/스테이지 간지(타이틀) 이미지 오버레이 -->
         <div id="title-card-overlay" class="hidden">
-          <img id="title-card-img" alt="title card" />
+          <img id="title-card-img" alt="" />
           <div id="title-card-fallback" class="hidden">
             <div id="tcf-sub" class="text-xs font-bold tracking-widest text-amber-300 pixel-font"></div>
             <div id="tcf-title" class="text-xl sm:text-2xl font-bold text-white leading-snug"></div>
@@ -570,7 +570,6 @@
         ch3_3: "bg_ch3_3.png",
         ch4: "bg_ch4.png"
       },
-      // 13장 챕터/스테이지 간지(타이틀) 이미지
       titleCards: {
         ch1:   { file: "title_ch1.png",   sub: "CHAPTER 1", title: "수상한 동행의 시작" },
         ch1_1: { file: "title_ch1_1.png", sub: "STAGE 1",   title: "대부도에서 즐거운 한 때" },
@@ -750,12 +749,10 @@
     let stepCd = 0;
     let toastTimer = null;
 
-    // 타이틀(간지) 카드 큐 & 중복 방지 락
     let titleCardQueue = [];
     let titleCardCallback = null;
     let titleCardLock = false;
 
-    // 씬별 런타임 변수
     let hoppangPicks = [];
     let transitionTimer = 0;
     let transitionNext = "ch1_s1";
@@ -785,18 +782,21 @@
       isLocked = true;
       hideSceneCaption();
       setMission("");
+      titleCardImg.style.display = "none";
       titleCardImg.style.opacity = "0";
       titleCardFallback.classList.add("hidden");
       tcfSub.textContent = "";
       tcfTitle.textContent = "";
 
       titleCardImg.onload = () => {
+        titleCardImg.style.display = "block";
         titleCardImg.style.opacity = "1";
         titleCardFallback.classList.add("hidden");
         tcfSub.textContent = "";
         tcfTitle.textContent = "";
       };
       titleCardImg.onerror = () => {
+        titleCardImg.style.display = "none";
         titleCardImg.style.opacity = "0";
         tcfSub.textContent = card.sub;
         tcfTitle.textContent = card.title;
@@ -804,6 +804,7 @@
       };
       titleCardImg.src = ASSET_BASE + card.file;
       if (titleCardImg.complete && titleCardImg.naturalWidth > 0) {
+        titleCardImg.style.display = "block";
         titleCardImg.style.opacity = "1";
         titleCardFallback.classList.add("hidden");
         tcfSub.textContent = "";
@@ -819,7 +820,7 @@
       titleCardLock = true;
       Sound.beep();
       showNextTitleCard();
-      setTimeout(() => { titleCardLock = false; }, 250);
+      setTimeout(() => { titleCardLock = false; }, 220);
     }
 
     function showTitleCards(cardKeys, onComplete) {
@@ -828,13 +829,13 @@
         return;
       }
       controlsBar.classList.add("hidden-bar");
-      titleCardQueue = [...cardKeys];
+      titleCardQueue = cardKeys.slice();
       titleCardCallback = onComplete;
       showNextTitleCard();
     }
 
-    function transitionToScene(sceneName, customCards = null) {
-      const cards = customCards !== null ? customCards : (GAME_DATA.sceneTitleSequence[sceneName] || []);
+    function transitionToScene(sceneName, customCards) {
+      const cards = Array.isArray(customCards) ? customCards : (GAME_DATA.sceneTitleSequence[sceneName] || []);
       if (cards.length > 0) {
         closeModal();
         hideSceneCaption();
@@ -879,20 +880,25 @@
       const file = GAME_DATA.backgrounds[key];
       stageFrame.style.background = GAME_DATA.fallbackColors[key] || "#241b38";
       if (!file) {
+        stageBgImg.style.display = "none";
         stageBgImg.style.opacity = "0";
         syncStageContentBox();
         return;
       }
       stageBgImg.onerror = () => {
+        stageBgImg.style.display = "none";
         stageBgImg.style.opacity = "0";
         syncStageContentBox();
       };
       stageBgImg.onload = () => {
+        stageBgImg.style.display = "block";
         stageBgImg.style.opacity = "1";
         syncStageContentBox();
       };
       stageBgImg.src = ASSET_BASE + file;
       if (stageBgImg.complete && stageBgImg.naturalWidth > 0) {
+        stageBgImg.style.display = "block";
+        stageBgImg.style.opacity = "1";
         syncStageContentBox();
       }
     }
