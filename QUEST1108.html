@@ -253,7 +253,55 @@
       0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.55); }
       50% { transform: scale(1.07); box-shadow: 0 0 18px 4px rgba(251, 191, 36, 0.75); }
     }
-
+/* 챕터 / 스테이지 간지(타이틀) 이미지 오버레이 */
+    #title-card-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 60;
+      background: #16111e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+    #title-card-overlay.hidden {
+      display: none !important;
+    }
+    #title-card-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      image-rendering: pixelated;
+      pointer-events: none;
+    }
+    #title-card-fallback {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      padding: 24px 20px;
+      color: #fde68a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+    }
+    #title-card-fallback.hidden {
+      display: none !important;
+    }
+    .tap-blink {
+      animation: tapBlink 1.3s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes tapBlink {
+      0%, 100% { opacity: 1; transform: translateX(-50%) scale(1); }
+      50% { opacity: 0.65; transform: translateX(-50%) scale(0.97); }
+    }
     /* 장면 전환용 하단 스토리 박스 (배경 사진을 가리지 않게 아래쪽에만 표시) */
     #scene-caption-bar {
       position: absolute;
@@ -426,7 +474,17 @@
             </div>
           </div>
         </div>
-
+<!-- 챕터/스테이지 간지(타이틀) 이미지 오버레이 -->
+        <div id="title-card-overlay" class="hidden">
+          <img id="title-card-img" alt="" />
+          <div id="title-card-fallback" class="hidden">
+            <div id="tcf-sub" class="text-xs font-bold tracking-widest text-amber-300 pixel-font"></div>
+            <div id="tcf-title" class="text-xl sm:text-2xl font-bold text-white leading-snug"></div>
+          </div>
+          <div class="tap-blink absolute bottom-4 left-1/2 z-10 bg-white/95 text-[#2b211a] border-2 border-[#2b211a] px-4 py-1.5 rounded-full text-xs font-bold shadow-lg whitespace-nowrap">
+            화면을 터치해서 계속 ▶
+          </div>
+        </div>
         <!-- 상단 미션/기회 배너 (가독성을 위해 흰색 배경 적용) -->
         <div id="mission-banner" class="hidden absolute top-2 left-1/2 -translate-x-1/2 max-w-[94%] bg-white text-[#2b211a] border-2 border-[#2b211a] px-3 py-1 rounded-full text-[11px] font-bold z-20 whitespace-nowrap overflow-hidden text-ellipsis shadow-md">
           미션
@@ -507,6 +565,32 @@
         ch3_2: "bg_ch3_2.png",
         ch3_3: "bg_ch3_3.png",
         ch4: "bg_ch4.png"
+      },
+      titleCards: {
+        ch1:   { file: "title_ch1.png",   sub: "CHAPTER 1",   title: "수상한 동행의 시작" },
+        ch1_1: { file: "title_ch1_1.png", sub: "STAGE 1",     title: "대부도에서 즐거운 한 때" },
+        ch1_2: { file: "title_ch1_2.png", sub: "STAGE 2",     title: "즐거운? 동굴 탐험" },
+        ch2:   { file: "title_ch2.png",   sub: "CHAPTER 2",   title: "가을 모험" },
+        ch2_1: { file: "title_ch2_1.png", sub: "STAGE 1",     title: "뜻밖의 밤 산책" },
+        ch2_2: { file: "title_ch2_2.png", sub: "STAGE 2",     title: "Happy *****day" },
+        ch2_3: { file: "title_ch2_3.png", sub: "STAGE 3",     title: "금빛 은행나무" },
+        ch3:   { file: "title_ch3.png",   sub: "CHAPTER 3",   title: "파티결성" },
+        ch3_1: { file: "title_ch3_1.png", sub: "STAGE 1",     title: "어지러운 핼러윈 밤" },
+        ch3_2: { file: "title_ch3_2.png", sub: "STAGE 2",     title: "그만 할래!" },
+        ch3_3: { file: "title_ch3_3.png", sub: "STAGE 3",     title: "마음이 복잡할 때 호랑이를 찾아가요" },
+        ch4:   { file: "title_ch4.png",   sub: "CHAPTER 4",   title: "새로운모험" },
+        ch4_1: { file: "title_ch4_1.png", sub: "FINAL STAGE", title: "보물찾기" }
+      },
+      sceneTitleSequence: {
+        ch1_s1: ["ch1", "ch1_1"],
+        ch1_s2: ["ch1_2"],
+        ch2_s1: ["ch2", "ch2_1"],
+        ch2_s2: ["ch2_2"],
+        ch2_s3: ["ch2_3"],
+        ch3_s1: ["ch3", "ch3_1"],
+        ch3_s2: ["ch3_2"],
+        ch3_s3: ["ch3_3"],
+        ch4:    ["ch4", "ch4_1"]
       },
       fallbackColors: {
         intro: "linear-gradient(180deg, #93c5fd 0%, #bfdbfe 55%, #86efac 55%, #4ade80 100%)",
@@ -667,7 +751,87 @@
     let catcherState = { active: false, px: 50, catX: 25, catDir: 1, hp: 3, score: 0, target: 10, items: [], spawnCd: 20, speed: 0.7 };
     let ginkgoState = { active: false, score: 0, target: 5, fakeHits: 0, timeLeft: 25, items: [], spawnCd: 14, lastTs: 0, leaves: [] };
     let lockTimer = null;
+const titleCardOverlay = document.getElementById("title-card-overlay");
+    const titleCardImg = document.getElementById("title-card-img");
+    const titleCardFallback = document.getElementById("title-card-fallback");
+    const tcfSub = document.getElementById("tcf-sub");
+    const tcfTitle = document.getElementById("tcf-title");
+    let titleCardQueue = [];
+    let titleCardCallback = null;
+    let titleCardLock = false;
 
+    function showNextTitleCard() {
+      if (titleCardQueue.length === 0) {
+        titleCardOverlay.classList.add("hidden");
+        isLocked = false;
+        const cb = titleCardCallback;
+        titleCardCallback = null;
+        if (cb) cb();
+        return;
+      }
+      const key = titleCardQueue.shift();
+      const card = GAME_DATA.titleCards[key];
+      if (!card) { showNextTitleCard(); return; }
+
+      isLocked = true;
+      hideSceneCaption();
+      setMission("");
+      titleCardImg.style.opacity = "0";
+      titleCardFallback.classList.add("hidden");
+      tcfSub.textContent = card.sub;
+      tcfTitle.textContent = card.title;
+
+      titleCardImg.onload = () => {
+        titleCardImg.style.opacity = "1";
+        titleCardFallback.classList.add("hidden");
+      };
+      titleCardImg.onerror = () => {
+        titleCardImg.style.opacity = "0";
+        titleCardFallback.classList.remove("hidden");
+      };
+      titleCardImg.src = ASSET_BASE + card.file;
+      if (titleCardImg.complete && titleCardImg.naturalWidth > 0) {
+        titleCardImg.style.opacity = "1";
+        titleCardFallback.classList.add("hidden");
+      }
+      titleCardOverlay.classList.remove("hidden");
+    }
+
+    function showTitleCards(cardKeys, onComplete) {
+      if (!cardKeys || cardKeys.length === 0) {
+        if (onComplete) onComplete();
+        return;
+      }
+      controlsBar.classList.add("hidden-bar");
+      titleCardQueue = [...cardKeys];
+      titleCardCallback = onComplete;
+      showNextTitleCard();
+    }
+
+    function transitionToScene(sceneName, customCards = null) {
+      const cards = customCards !== null ? customCards : (GAME_DATA.sceneTitleSequence[sceneName] || []);
+      if (cards.length > 0) {
+        closeModal();
+        hideSceneCaption();
+        clearHitboxes();
+        showTitleCards(cards, () => goScene(sceneName));
+      } else {
+        goScene(sceneName);
+      }
+    }
+
+    function advanceTitleCard(e) {
+      if (titleCardOverlay.classList.contains("hidden") || titleCardLock) return;
+      if (e) e.preventDefault();
+      titleCardLock = true;
+      Sound.beep();
+      showNextTitleCard();
+      setTimeout(() => { titleCardLock = false; }, 250);
+    }
+
+    titleCardOverlay.addEventListener("pointerdown", advanceTitleCard);
+    titleCardOverlay.addEventListener("click", advanceTitleCard);
+    titleCardOverlay.addEventListener("touchend", advanceTitleCard, { passive: false });
     // 이미지 원본 비율에 맞춰 stage-content 크기를 정확히 고정 (히트박스 좌표 밀림 방지)
     function syncStageContentBox() {
       const fr = stageFrame.getBoundingClientRect();
