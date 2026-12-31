@@ -1,0 +1,1926 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>QUEST-1108 - 8-Bit Love RPG</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --ink: #2b211a;
+      --cream: #fff8e7;
+      --cream-dark: #ecdab5;
+      --amber: #f59e0b;
+      --happy: #ff5e7e;
+      --energy: #0d9488;
+      --shadow: #170f0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #16111e;
+      background-image: radial-gradient(#2d223d 1.5px, transparent 1.5px);
+      background-size: 20px 20px;
+      font-family: 'Gowun Dodum', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--ink);
+    }
+
+    .pixel-font {
+      font-family: 'Silkscreen', 'Gowun Dodum', monospace;
+    }
+
+    #game-app {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      max-width: 560px;
+      margin: 0 auto;
+      padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+      gap: 6px;
+      overflow: hidden;
+    }
+
+    .retro-panel {
+      background: var(--cream);
+      border: 3px solid var(--ink);
+      border-radius: 12px;
+      box-shadow: 0 3px 0 var(--shadow), inset 0 -2px 0 var(--cream-dark);
+    }
+
+    .retro-btn {
+      background: #fffdf7;
+      color: var(--ink);
+      border: 2.5px solid var(--ink);
+      border-radius: 9px;
+      box-shadow: 0 3px 0 var(--ink);
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s, box-shadow 0.08s;
+    }
+    .retro-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--ink);
+    }
+    .retro-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-amber {
+      background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+      color: #fff;
+      text-shadow: 0 2px 0 var(--ink), 1px 0 0 var(--ink), -1px 0 0 var(--ink);
+    }
+    .btn-coral {
+      background: linear-gradient(180deg, #fb7185 0%, #e11d48 100%);
+      color: #fff;
+      text-shadow: 0 1px 0 var(--ink);
+    }
+    .btn-mint {
+      background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+      color: #fff;
+      text-shadow: 0 1px 0 var(--ink);
+    }
+    .btn-purple {
+      background: linear-gradient(180deg, #a78bfa 0%, #6d28d9 100%);
+      color: #fff;
+      text-shadow: 0 1px 0 var(--ink);
+    }
+
+    /* 메인 스테이지 컨테이너 */
+    #game-wrap {
+      flex: 1 1 auto;
+      min-height: 0;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: #1b1730;
+    }
+
+    /* 실제 배경 이미지 + 히트박스 + 캔버스를 모두 묶는 100% 정렬 프레임 */
+    #stage-frame {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 9px;
+      overflow: hidden;
+      background-color: #241b38;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      image-rendering: pixelated;
+    }
+
+    #stage-bg-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      image-rendering: pixelated;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    /* 인트로 전용 오버레이 (이미지 속 로고/캐릭터를 가리지 않고 이름표와 버튼만 배치) */
+    #intro-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 25;
+      pointer-events: none;
+    }
+    .intro-pill {
+      position: absolute;
+      transform: translate(-50%, 0);
+      padding: 2px 12px;
+      border-radius: 999px;
+      border: 2.5px solid var(--ink);
+      font-weight: 800;
+      font-size: 13px;
+      box-shadow: 0 2px 0 var(--ink);
+      white-space: nowrap;
+      pointer-events: auto;
+    }
+
+    /* 게임 캔버스 (투명 배경 위에서 Pishow / 댕댕이 / 좀비 / 낙하물 렌더링) */
+    #game-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      touch-action: none;
+      z-index: 10;
+    }
+
+    /* 히트박스 레이어 (이미지 위 정확한 % 좌표) */
+    #hitbox-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      pointer-events: none;
+    }
+    .hitbox-btn {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .hitbox-ring {
+      width: 58px;
+      height: 58px;
+      border-radius: 14px;
+      border: 2.5px dashed rgba(255, 248, 231, 0.72);
+      background: rgba(255, 248, 231, 0.08);
+      box-shadow: 0 0 0 2px rgba(43, 33, 26, 0.25);
+      transition: transform 0.15s, background 0.15s;
+    }
+    .hitbox-btn:active .hitbox-ring {
+      transform: scale(0.92);
+      background: rgba(251, 191, 36, 0.28);
+    }
+    .hitbox-checked {
+      background: rgba(43, 33, 26, 0.55);
+      border-style: solid;
+      border-color: #fde68a;
+      color: #fff;
+      font-size: 20px;
+      font-weight: 800;
+    }
+    .hitbox-pulse {
+      animation: pulseRing 1.6s infinite ease-in-out;
+    }
+    @keyframes pulseRing {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.55); }
+      50% { transform: scale(1.07); box-shadow: 0 0 18px 4px rgba(251, 191, 36, 0.75); }
+    }
+
+    /* 하단 컴팩트 컨트롤 바 */
+    #controls-bar {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 8px;
+      height: 102px;
+    }
+    #controls-bar.hidden-bar {
+      display: none;
+    }
+    .dpad-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 34px);
+      grid-template-rows: repeat(3, 34px);
+      gap: 2px;
+    }
+    .dpad-btn {
+      width: 34px;
+      height: 34px;
+      background: #fff8e7;
+      border: 2.5px solid var(--ink);
+      border-radius: 8px;
+      box-shadow: 0 2px 0 var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: bold;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .dpad-btn:active, .dpad-btn.active {
+      transform: translateY(2px);
+      box-shadow: 0 0 0 var(--ink);
+      background: #fde68a;
+    }
+    .action-btn {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #fb7185 0%, #e11d48 100%);
+      border: 3px solid var(--ink);
+      box-shadow: 0 4px 0 var(--ink);
+      color: #fff;
+      font-weight: 800;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.05;
+      cursor: pointer;
+    }
+    .action-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--ink);
+    }
+
+    .shake { animation: shake 0.36s ease-in-out; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+
+    .drunk-sway { animation: sway 2.1s infinite ease-in-out; }
+    @keyframes sway {
+      0%, 100% { transform: rotate(-1.5deg) translateX(-4px); }
+      50% { transform: rotate(1.5deg) translateX(4px); }
+    }
+
+    .tarot-card {
+      background: linear-gradient(145deg, #2e1065 0%, #4c1d95 50%, #1e1b4b 100%);
+      border: 2.5px solid #fbbf24;
+      box-shadow: 0 3px 0 #170f0b, inset 0 0 0 2px rgba(251,191,36,0.35);
+      color: #fde68a;
+      border-radius: 10px;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .tarot-card.revealed {
+      background: linear-gradient(180deg, #fff8e7 0%, #fde68a 100%);
+      color: #2b211a;
+      border-color: #2b211a;
+      transform: scale(1.04);
+    }
+
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 100;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fx-canvas"></canvas>
+
+  <div id="game-app">
+    <!-- 슬림 2행 상단 HUD -->
+    <header class="retro-panel px-2.5 py-1.5 flex flex-col gap-1 flex-shrink-0">
+      <div class="flex items-center justify-between gap-1 flex-wrap">
+        <div class="flex items-center gap-1 flex-wrap min-w-0">
+          <span class="px-1.5 py-0.5 bg-[#2b211a] text-[#fff8e7] rounded-md text-[10px] font-bold flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span>
+            Pishow
+          </span>
+          <span id="wall-badge" class="px-1.5 py-0.5 bg-rose-600 text-white border border-[#2b211a] rounded-md text-[10px] font-bold whitespace-nowrap">
+            철벽 Lv.99
+          </span>
+          <span id="chapter-badge" class="px-1.5 py-0.5 bg-amber-200 text-[#2b211a] border border-[#2b211a] rounded-md text-[10px] font-bold truncate max-w-[125px]">
+            QUEST-1108
+          </span>
+        </div>
+        <div class="flex items-center gap-1 flex-shrink-0">
+          <button id="btn-codex" class="retro-btn px-1.5 py-0.5 text-[10px]">📖도감/이동</button>
+          <button id="btn-save" class="retro-btn px-1.5 py-0.5 text-[10px]">💾저장</button>
+          <button id="btn-sound" class="retro-btn px-1.5 py-0.5 text-[10px]">🔊ON</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <div class="flex items-center gap-1">
+          <span class="text-[10px] font-bold whitespace-nowrap">🐶<span id="puppy-name-label">댕댕이</span></span>
+          <div class="flex-1 h-3.5 bg-[#e6d5b2] border-[1.5px] border-[#2b211a] rounded-full overflow-hidden relative">
+            <div id="happy-bar" class="h-full bg-[#ff5e7e] transition-all duration-300" style="width: 40%;"></div>
+            <span id="happy-val" class="absolute inset-0 flex items-center justify-center text-[9px] font-bold text-[#2b211a]">40%</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-1">
+          <span class="text-[10px] font-bold whitespace-nowrap">⚡에너지</span>
+          <div class="flex-1 h-3.5 bg-[#e6d5b2] border-[1.5px] border-[#2b211a] rounded-full overflow-hidden relative">
+            <div id="energy-bar" class="h-full bg-[#0d9488] transition-all duration-300" style="width: 100%;"></div>
+            <span id="energy-val" class="absolute inset-0 flex items-center justify-center text-[9px] font-bold text-[#2b211a]">100%</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 메인 게임 스테이지 -->
+    <main id="game-wrap" class="retro-panel p-1 relative">
+      <div id="stage-frame">
+        <img id="stage-bg-img" alt="stage background" />
+        <canvas id="game-canvas"></canvas>
+        <div id="hitbox-layer"></div>
+
+        <!-- 인트로 전용 오버레이 (bg_intro.png 위 이름표 + GAME START 버튼만 표시) -->
+        <div id="intro-overlay">
+          <span class="intro-pill bg-amber-200 text-[#2b211a]" style="left: 38%; top: 84%;">???</span>
+          <span class="intro-pill bg-[#fff8e7] text-[#2b211a]" style="left: 62%; top: 84%;">Pishow</span>
+          <div style="position:absolute; left:50%; bottom:3.2%; transform:translateX(-50%); pointer-events:auto;">
+            <button id="btn-start" class="retro-btn btn-amber px-8 py-2.5 text-sm sm:text-base tracking-wider whitespace-nowrap">
+              ▶ GAME START
+            </button>
+          </div>
+        </div>
+
+        <!-- 상단 미션/기회 배너 -->
+        <div id="mission-banner" class="hidden absolute top-2 left-1/2 -translate-x-1/2 max-w-[94%] bg-[#2b211a]/92 text-amber-300 border-2 border-amber-300 px-3 py-0.5 rounded-full text-[11px] font-bold z-20 whitespace-nowrap overflow-hidden text-ellipsis shadow">
+          미션
+        </div>
+
+        <!-- 토스트 알림 -->
+        <div id="toast" class="hidden absolute top-10 left-1/2 -translate-x-1/2 max-w-[92%] bg-[#2b211a] text-amber-200 border-2 border-amber-300 px-3.5 py-1 rounded-full text-xs font-bold z-50 text-center shadow-lg">
+          알림
+        </div>
+
+        <!-- 범용 모달 -->
+        <div id="modal-overlay" class="hidden absolute inset-0 bg-black/70 z-40 flex items-center justify-center p-2.5">
+          <div id="modal-card" class="retro-panel w-full max-w-[360px] max-h-[94%] overflow-y-auto p-3 flex flex-col gap-2"></div>
+        </div>
+
+        <!-- 도감 & 챕터 이동 모달 -->
+        <div id="codex-modal" class="hidden absolute inset-0 bg-black/75 z-50 flex items-center justify-center p-2.5">
+          <div class="retro-panel w-full max-w-[360px] max-h-[90%] flex flex-col overflow-hidden">
+            <div class="flex items-center justify-between px-3 py-2 bg-amber-200 border-b-2 border-[#2b211a]">
+              <h2 class="text-xs font-bold">📖 QUEST-1108 도감 & 챕터</h2>
+              <button id="btn-close-codex" class="retro-btn px-2 py-0.5 text-xs">닫기 ✕</button>
+            </div>
+            <div class="flex border-b-2 border-[#2b211a] bg-[#ecdab5]">
+              <button id="tab-chapters" class="flex-1 py-1.5 text-xs font-bold bg-[#fff8e7] border-r-2 border-[#2b211a]">🗺️ 챕터 이동</button>
+              <button id="tab-memories" class="flex-1 py-1.5 text-xs font-bold">🎁 추억 앨범</button>
+            </div>
+            <div id="codex-body" class="p-2.5 overflow-y-auto space-y-1.5 text-xs"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- 하단 컴팩트 컨트롤 바 (탐험 씬에서만 표시) -->
+    <footer id="controls-bar" class="hidden-bar">
+      <div class="dpad-grid">
+        <div></div>
+        <button class="dpad-btn" data-dir="up" aria-label="위">▲</button>
+        <div></div>
+        <button class="dpad-btn" data-dir="left" aria-label="왼쪽">◀</button>
+        <button class="dpad-btn" data-dir="down" aria-label="아래">▼</button>
+        <button class="dpad-btn" data-dir="right" aria-label="오른쪽">▶</button>
+      </div>
+
+      <div class="flex flex-col items-center text-center bg-[#2b211a]/90 text-[#fff8e7] px-2.5 py-1 rounded-lg border border-amber-200 text-[10px]">
+        <div class="font-bold text-amber-300">조작 안내</div>
+        <div>이동 · A 확인 / 화면 터치</div>
+      </div>
+
+      <button id="btn-action" class="action-btn" aria-label="확인">
+        <span class="text-base">A</span>
+        <span class="text-[9px] font-normal">확인</span>
+      </button>
+    </footer>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * [커스터마이징 설정 영역] GAME_DATA
+     * - 모든 이미지는 ASSET_BASE 루트 폴더에 저장되어 있습니다.
+     * - memories[].photo 에 실제 추억 사진 URL(또는 파일명)을 넣으면 바로 표시됩니다.
+     * - itineraryUrl 에 상세 일정표 주소를 수정하실 수 있습니다.
+     * =========================================================================
+     */
+    const ASSET_BASE = "https://raw.githubusercontent.com/hanworking/quest1108/refs/heads/main/";
+
+    const GAME_DATA = {
+      saveKey: "quest_1108_github_v1",
+      tripDate: "1/29 ~ 1/31",
+      tripPlace: "베트남 다낭",
+      itineraryUrl: "./invite.html",
+      backgrounds: {
+        intro: "bg_intro.png",
+        prologue: "bg_prologue.png",
+        ch1_1: "bg_ch1_1.png",
+        ch1_2: "bg_ch1_2.png",
+        ch2_1: "bg_ch2_1.png",
+        ch2_2: "bg_ch2_2.png",
+        ch2_2_bag: "bg_ch2_2_2.png",
+        ch2_3: "bg_ch2_3.png",
+        ch2_3_play: "bg_ch2_3_2.png",
+        ch3_1: "bg_ch3_1.png",
+        ch3_2: "bg_ch3_2.png",
+        ch3_3: "bg_ch3_3.png",
+        ch4: "bg_ch4.png"
+      },
+      fallbackColors: {
+        intro: "linear-gradient(180deg, #93c5fd 0%, #bfdbfe 55%, #86efac 55%, #4ade80 100%)",
+        prologue: "linear-gradient(180deg, #7dd3fc 0%, #bbf7d0 35%, #6fa850 100%)",
+        ch1_1: "linear-gradient(180deg, #312e81 0%, #be185d 32%, #0369a1 45%, #f6d594 100%)",
+        ch1_2: "linear-gradient(180deg, #1a1423 0%, #2d213a 100%)",
+        ch2_1: "linear-gradient(180deg, #1e1b4b 0%, #14532d 100%)",
+        ch2_2: "linear-gradient(180deg, #2b2420 0%, #443933 100%)",
+        ch2_2_bag: "linear-gradient(180deg, #334155 0%, #78716c 100%)",
+        ch2_3: "linear-gradient(180deg, #86efac 0%, #facc15 55%, #4ade80 100%)",
+        ch2_3_play: "linear-gradient(180deg, #ca8a04 0%, #65a30d 100%)",
+        ch3_1: "linear-gradient(180deg, #2e1065 0%, #581c87 100%)",
+        ch3_2: "linear-gradient(180deg, #78350f 0%, #b45309 100%)",
+        ch3_3: "linear-gradient(180deg, #0f0720 0%, #2e1065 100%)",
+        ch4: "linear-gradient(180deg, #fb923c 0%, #fde68a 40%, #86efac 100%)"
+      },
+      stages: [
+        { key: "prologue", label: "프롤로그: 수상한 댕댕이 & 입양 거절" },
+        { key: "ch1_s1", label: "Ch.1-1: 대부도에서 즐거운 한 때" },
+        { key: "ch1_s2", label: "Ch.1-2: 즐거운? 동굴 탐험" },
+        { key: "ch2_s1", label: "Ch.2-1: 뜻밖의 밤 산책" },
+        { key: "ch2_s2", label: "Ch.2-2: Happy *****day" },
+        { key: "ch2_s3", label: "Ch.2-3: 금빛 은행나무" },
+        { key: "ch3_s1", label: "Ch.3-1: 어지러운 핼러윈 밤" },
+        { key: "ch3_s2", label: "Ch.3-2: 그만 할래!" },
+        { key: "ch3_s3", label: "Ch.3-3: 호랑이 Young 타로" },
+        { key: "ch4", label: "Ch.4: 새로운 모험 (보물찾기)" }
+      ],
+      // Ch.1-1 대부도 7개 상점 정확한 % 좌표
+      daebudoShops: [
+        { id: 0, left: 14, top: 48, name: "더라탄", icon: "🙍‍♂️", msg: "왜 커피샵에서 호빵을 찾으세요???" },
+        { id: 1, left: 31, top: 41, name: "원조호빵집", icon: "👩‍🌾", msg: "어쩌죠ㅠㅠ 호빵은 시즌상품이라.." },
+        { id: 2, left: 50, top: 45, name: "30년전통 맛집", icon: "👩‍💼", msg: "아쉽게도 눈앞에서 품절" },
+        { id: 3, left: 68, top: 41, name: "김가네 만둣집", icon: "🙍‍♀️", msg: "만두🥟만두🥟만두🥟" },
+        { id: 4, left: 87, top: 48, name: "대부도진짜호빵집", icon: "🤵", msg: "구매 성공! 앗 팥이 없는 그냥 빵입니다." },
+        { id: 5, left: 26, top: 72, name: "발리다", icon: "👩‍🍳", msg: "쉐프 컨디션 난조로 호빵 안팔아요!" },
+        { id: 6, left: 74, top: 72, name: "붕어빵노점", icon: "🙍‍♂️", msg: "찾았습니다! ?호빵으로 둔갑한 호-떡?" }
+      ],
+      drunkWords: {
+        good: ["취중진담", "애탄다", "쥐락펴락", "도시락", "누나", "♥", "강성진담", "산이", "홍대준서"],
+        bad: ["헌팅", "인스타", "태블릿", "폭탄주", "술게임", "할로윈", "홍대", "술", "게임"]
+      },
+      // Ch.4 노을 마을 6개 선물박스 + 중앙 골드박스 정확한 % 좌표
+      memories: [
+        { id: "m1", left: 37, top: 20, date: "11/10", icon: "🎬", title: "하트 오브 비스트", comment: "연인이 되어 나란히 손잡고 본 첫 영화!", photo: "" },
+        { id: "m2", left: 79, top: 15, date: "11/13", icon: "🏡", title: "춘천 1박 2일", comment: "심박수 160 돌파했던 첫 여행!", photo: "" },
+        { id: "m3", left: 13, top: 61, date: "11/15", icon: "🔐", title: "방탈출 협동", comment: "이제는 완벽한 한 팀이 된 우리 둘.", photo: "" },
+        { id: "m4", left: 84, top: 55, date: "11/20", icon: "🌊", title: "웨이브엠호텔", comment: "서로의 온기로 채운 첫날밤.", photo: "" },
+        { id: "m5", left: 21, top: 82, date: "12/01", icon: "✈️", title: "인천공항 마중", comment: "인파 속에서 가장 먼저 달려와 안아준 내 편.", photo: "" },
+        { id: "m6", left: 77, top: 81, date: "12/15", icon: "🍵", title: "긴급 오후 반차", comment: "아픈 준서 곁을 지키며 쉬었던 따뜻한 오후.", photo: "" }
+      ],
+      goldBox: { left: 50, top: 50 }
+    };
+
+    /**
+     * =========================================================================
+     * Web Audio API 8비트 효과음 & 폭죽 파티클
+     * =========================================================================
+     */
+    const Sound = {
+      enabled: true,
+      ctx: null,
+      tone(freq, dur, type = "square", vol = 0.045) {
+        if (!this.enabled) return;
+        try {
+          if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const o = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          o.type = type;
+          o.frequency.setValueAtTime(freq, this.ctx.currentTime);
+          g.gain.setValueAtTime(vol, this.ctx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+          o.connect(g); g.connect(this.ctx.destination);
+          o.start(); o.stop(this.ctx.currentTime + dur);
+        } catch (e) {}
+      },
+      beep() { this.tone(520, 0.07); },
+      step() { this.tone(180, 0.04, "triangle", 0.025); },
+      shuffle() { [300, 420, 350, 500].forEach((f, i) => setTimeout(() => this.tone(f, 0.05, "triangle", 0.04), i * 55)); },
+      good() { this.tone(523, 0.08); setTimeout(() => this.tone(659, 0.09), 70); setTimeout(() => this.tone(784, 0.14), 140); },
+      bad() { this.tone(240, 0.14, "sawtooth", 0.05); setTimeout(() => this.tone(170, 0.18, "sawtooth", 0.05), 110); },
+      fanfare() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, 0.18, "square", 0.06), i * 100)); }
+    };
+
+    const fxCanvas = document.getElementById("fx-canvas");
+    const fxCtx = fxCanvas.getContext("2d");
+    let particles = [];
+    function resizeFx() {
+      try {
+        fxCanvas.width = window.innerWidth || 360;
+        fxCanvas.height = window.innerHeight || 640;
+      } catch (e) {}
+    }
+    resizeFx();
+    window.addEventListener("resize", resizeFx);
+
+    function spawnFireworks(count = 70) {
+      const colors = ["#ff5e7e", "#fbbf24", "#34d399", "#60a5fa", "#a78bfa", "#ffffff"];
+      const cx = fxCanvas.width * (0.2 + Math.random() * 0.6);
+      const cy = fxCanvas.height * (0.18 + Math.random() * 0.42);
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const s = 2 + Math.random() * 5.2;
+        particles.push({
+          x: cx, y: cy, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 1,
+          size: 4 + Math.random() * 5, life: 48 + Math.random() * 32,
+          color: colors[Math.floor(Math.random() * colors.length)]
+        });
+      }
+    }
+    function updateFx() {
+      fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+      particles = particles.filter(p => p.life > 0);
+      for (const p of particles) {
+        p.x += p.vx; p.y += p.vy; p.vy += 0.11; p.life--;
+        fxCtx.fillStyle = p.color;
+        fxCtx.fillRect(p.x, p.y, p.size, p.size);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 상태 & DOM
+     * =========================================================================
+     */
+    const defaultState = {
+      scene: "intro",
+      wallLv: 99,
+      puppyHappiness: 40,
+      energy: 100,
+      puppyName: "댕댕이",
+      adopted: false,
+      puppyFollowing: false,
+      openedMemories: [],
+      player: { x: 50, y: 76, dir: "down", walkFrame: 0 }, // % 좌표 (0~100)
+      puppy: { x: 35, y: 78, dir: "right", bounce: 0, sad: false, carried: false }
+    };
+    let state = JSON.parse(JSON.stringify(defaultState));
+
+    const stageFrame = document.getElementById("stage-frame");
+    const stageBgImg = document.getElementById("stage-bg-img");
+    const introOverlay = document.getElementById("intro-overlay");
+    const hitboxLayer = document.getElementById("hitbox-layer");
+    const controlsBar = document.getElementById("controls-bar");
+    const canvas = document.getElementById("game-canvas");
+    const ctx = canvas.getContext("2d");
+    const missionBanner = document.getElementById("mission-banner");
+    const modalOverlay = document.getElementById("modal-overlay");
+    const modalCard = document.getElementById("modal-card");
+    const codexModal = document.getElementById("codex-modal");
+    const codexBody = document.getElementById("codex-body");
+    const toastEl = document.getElementById("toast");
+
+    const keys = { up: false, down: false, left: false, right: false };
+    let isLocked = false;
+    let timeTick = 0;
+    let stepCd = 0;
+    let toastTimer = null;
+
+    // 씬별 런타임 변수
+    let hoppangPicks = [];
+    let transitionTimer = 0;
+    let transitionNext = "ch1_s1";
+    let transitionMsg = "";
+    let zombieState = { active: false, tripped: false, pickedUp: false, lives: 3, zx: 76, zy: 22, exitX: 86, exitY: 85 };
+    let catcherState = { active: false, px: 50, catX: 25, catDir: 1, hp: 3, score: 0, target: 10, items: [], spawnCd: 20, speed: 0.7 };
+    let ginkgoState = { active: false, score: 0, target: 5, fakeHits: 0, timeLeft: 25, items: [], spawnCd: 14, lastTs: 0, leaves: [] };
+    let lockTimer = null;
+
+    function setBackground(key) {
+      const file = GAME_DATA.backgrounds[key];
+      stageFrame.style.background = GAME_DATA.fallbackColors[key] || "#241b38";
+      if (!file) {
+        stageBgImg.style.opacity = "0";
+        return;
+      }
+      stageBgImg.onerror = () => { stageBgImg.style.opacity = "0"; };
+      stageBgImg.onload = () => { stageBgImg.style.opacity = "1"; };
+      stageBgImg.src = ASSET_BASE + file;
+    }
+
+    function resizeGameCanvas() {
+      try {
+        const r = stageFrame.getBoundingClientRect();
+        canvas.width = Math.max(300, Math.round(r.width));
+        canvas.height = Math.max(400, Math.round(r.height));
+      } catch (e) {}
+    }
+    window.addEventListener("resize", resizeGameCanvas);
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.add("hidden"), 2100);
+    }
+
+    function setMission(text) {
+      if (!text) missionBanner.classList.add("hidden");
+      else {
+        missionBanner.textContent = "📜 " + text;
+        missionBanner.classList.remove("hidden");
+      }
+    }
+
+    function updateHUD() {
+      state.puppyHappiness = Math.max(0, Math.min(100, state.puppyHappiness));
+      state.energy = Math.max(0, Math.min(100, state.energy));
+      document.getElementById("puppy-name-label").textContent = state.puppyName;
+      document.getElementById("happy-bar").style.width = state.puppyHappiness + "%";
+      document.getElementById("happy-val").textContent = state.puppyHappiness + "%";
+      document.getElementById("energy-bar").style.width = state.energy + "%";
+      document.getElementById("energy-val").textContent = state.energy + "%";
+
+      const wb = document.getElementById("wall-badge");
+      wb.textContent = "철벽 Lv." + state.wallLv;
+      wb.style.background = state.wallLv <= 0 ? "#059669" : state.wallLv <= 50 ? "#f59e0b" : "#e11d48";
+
+      const labels = {
+        intro: "QUEST-1108",
+        prologue: "프롤로그",
+        transition_moto: "이동 중!",
+        ch1_s1: "Ch.1-1 대부도",
+        ch1_s2: "Ch.1-2 동굴 탐험",
+        ch2_s1: "Ch.2-1 밤 산책",
+        ch2_s2: "Ch.2-2 Happy***day",
+        ch2_s3: "Ch.2-3 은행나무",
+        ch3_s1: "Ch.3-1 핼러윈 밤",
+        ch3_s2: "Ch.3-2 그만 할래!",
+        ch3_s3: "Ch.3-3 호랑이 Young",
+        ch4: "Ch.4 보물찾기"
+      };
+      document.getElementById("chapter-badge").textContent = labels[state.scene] || "QUEST-1108";
+    }
+
+    function saveGame(showMsg = true) {
+      try {
+        localStorage.setItem(GAME_DATA.saveKey, JSON.stringify(state));
+        if (showMsg) { Sound.good(); showToast("💾 저장 완료!"); }
+      } catch (e) {
+        if (showMsg) showToast("저장할 수 없는 환경입니다.");
+      }
+    }
+    function loadGame() {
+      try {
+        const raw = localStorage.getItem(GAME_DATA.saveKey);
+        if (raw) {
+          state = Object.assign({}, defaultState, JSON.parse(raw));
+          state.scene = "intro";
+        }
+      } catch (e) {}
+    }
+
+    /**
+     * =========================================================================
+     * 모달 / 미션 팝업
+     * =========================================================================
+     */
+    function openModal(html, shakeIt = false) {
+      isLocked = true;
+      modalCard.innerHTML = html;
+      modalOverlay.classList.remove("hidden");
+      if (shakeIt) {
+        modalCard.classList.remove("shake");
+        void modalCard.offsetWidth;
+        modalCard.classList.add("shake");
+      }
+    }
+    function closeModal() {
+      modalOverlay.classList.add("hidden");
+      modalCard.innerHTML = "";
+      isLocked = false;
+    }
+
+    function openMissionPopup(title, bodyHtml, onStart) {
+      Sound.beep();
+      openModal(`
+        <div class="flex items-start justify-between border-b-2 border-dashed border-[#2b211a] pb-1.5">
+          <h3 class="text-sm font-bold text-amber-900 pr-2">${title}</h3>
+          <button id="mp-close" class="retro-btn px-2 py-0.5 text-xs shrink-0">✕</button>
+        </div>
+        <div class="text-xs sm:text-sm leading-relaxed text-[#2b211a] text-center py-1 space-y-1">${bodyHtml}</div>
+        <button id="mp-go" class="retro-btn btn-amber w-full py-2.5 text-xs sm:text-sm">진행하기 ▶</button>
+      `);
+      document.getElementById("mp-go").onclick = () => { Sound.beep(); closeModal(); onStart(); };
+      document.getElementById("mp-close").onclick = () => { Sound.beep(); closeModal(); };
+    }
+
+    /**
+     * =========================================================================
+     * 씬 전환 & 히트박스 렌더링
+     * =========================================================================
+     */
+    function clearHitboxes() {
+      hitboxLayer.innerHTML = "";
+    }
+
+    function goScene(name, skipMissionPopup = false) {
+      clearInterval(lockTimer);
+      closeModal();
+      clearHitboxes();
+      stageFrame.classList.remove("drunk-sway");
+      state.scene = name;
+
+      const isExplore = ["prologue", "ch1_s1", "ch1_s2", "ch4"].includes(name);
+      controlsBar.classList.toggle("hidden-bar", !isExplore);
+      introOverlay.style.display = name === "intro" ? "block" : "none";
+      canvas.style.display = name === "intro" ? "none" : "block";
+      resizeGameCanvas();
+
+      if (name === "intro") {
+        setBackground("intro");
+        setMission("");
+      } else if (name === "prologue") {
+        setBackground("prologue");
+        state.player.x = 46; state.player.y = 70;
+        state.puppy.x = 64; state.puppy.y = 70;
+        state.puppy.sad = false; state.puppy.carried = false;
+        setMission("댕댕이에게 다가가 A(Space)를 누르거나 터치하세요!");
+      } else if (name === "ch1_s1") {
+        setupCh1Stage1(skipMissionPopup);
+      } else if (name === "ch1_s2") {
+        setupCh1Stage2(skipMissionPopup);
+      } else if (name === "ch2_s1") {
+        setupCh2Stage1(skipMissionPopup);
+      } else if (name === "ch2_s2") {
+        setupCh2Stage2(skipMissionPopup);
+      } else if (name === "ch2_s3") {
+        setupCh2Stage3(skipMissionPopup);
+      } else if (name === "ch3_s1") {
+        setupCh3Stage1(skipMissionPopup);
+      } else if (name === "ch3_s2") {
+        setupCh3Stage2(skipMissionPopup);
+      } else if (name === "ch3_s3") {
+        setupCh3Stage3(skipMissionPopup);
+      } else if (name === "ch4") {
+        setupCh4();
+      }
+
+      updateHUD();
+      saveGame(false);
+    }
+
+    function playMotoTransition(msg, nextScene) {
+      clearHitboxes();
+      controlsBar.classList.add("hidden-bar");
+      transitionMsg = msg;
+      transitionNext = nextScene;
+      transitionTimer = 95;
+      state.scene = "transition_moto";
+      setBackground("ch2_1");
+      setMission("");
+      Sound.good();
+      updateHUD();
+    }
+
+    /**
+     * =========================================================================
+     * 프롤로그: 입양 신청서 & 심사 탈락
+     * =========================================================================
+     */
+    function openPrologueAdoptionModal() {
+      Sound.beep();
+      openModal(`
+        <div class="text-center border-b-2 border-dashed border-[#2b211a] pb-1.5">
+          <div class="text-[10px] font-bold text-amber-800">QUEST-1108 공식 서류</div>
+          <h2 class="text-base font-bold">📜 반려견 입양 신청서</h2>
+        </div>
+        <div class="bg-[#f9ebd2] border-2 border-[#2b211a] rounded-xl p-2.5 text-xs space-y-1">
+          <div><b>신청자:</b> Pishow (철벽 Lv.${state.wallLv})</div>
+          <div><b>대상 댕댕이:</b> 신원미상 댕댕이🐶</div>
+          <div class="text-rose-700 font-bold">"평생 산책 및 곁에 있어줄 주인을 찾아요!"</div>
+          <div><b>특기:</b> 멍때리기, 끝까지 따라다니기</div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="ad-yes" class="retro-btn btn-amber py-2.5 text-xs">Yes! 입양한다</button>
+          <button id="ad-no" class="retro-btn py-2.5 text-xs">No.. 아직은 좀;</button>
+        </div>
+      `);
+      document.getElementById("ad-yes").onclick = showRejectionPopup;
+      document.getElementById("ad-no").onclick = showRejectionPopup;
+    }
+
+    function showRejectionPopup() {
+      Sound.bad();
+      state.puppyFollowing = true;
+      openModal(`
+        <div class="bg-rose-600 text-white border-2 border-[#2b211a] rounded-xl p-3 text-center space-y-1">
+          <div class="text-sm font-bold">⚠️ 입양 심사 결과: 탈락!</div>
+          <p class="text-xs">사유: PISHOW는 아직 반려견을 맞을 준비가 안 되었습니다.<br/>(현재 상태: 철벽 Lv.${state.wallLv})</p>
+        </div>
+        <p class="text-xs text-center">하지만 댕댕이는 포기하지 않고<br/><b>"임시 동행(친구)"</b>으로 계속 따라다닙니다!</p>
+        <button id="btn-to-ch1" class="retro-btn btn-mint py-2.5 text-xs w-full">🏍️ 오토바이에 태우고 모험 시작!</button>
+      `, true);
+      document.getElementById("btn-to-ch1").onclick = () => {
+        closeModal();
+        playMotoTransition("◈ Chapter 1 \"수상한 동행의 시작\"", "ch1_s1");
+      };
+    }
+
+    /**
+     * =========================================================================
+     * Ch.1-1: 대부도 (bg_ch1_1.png + 7개 정확한 % 히트박스)
+     * =========================================================================
+     */
+    function setupCh1Stage1(skipPopup) {
+      setBackground("ch1_1");
+      hoppangPicks = [];
+      state.player.x = 50; state.player.y = 84;
+      state.puppy.x = 40; state.puppy.y = 85;
+      state.puppy.sad = false; state.puppy.carried = false;
+      state.puppyFollowing = true;
+      renderDaebudoHitboxes();
+      setMission("기회: 3/3 · 상점을 터치하거나 걸어가 확인!");
+
+      if (!skipPopup) {
+        openMissionPopup(
+          "📜 전설의 호빵을 찾아라!",
+          `댕댕이의 배에서 꼬르륵 소리가 나고 있어요.<br/>대부도의 전설로 내려오는 호빵을 구매해<br/>댕댕이의 행복도를 올려주세요!<br/><span class="text-rose-700 font-bold text-xs">*딱 3번만 선택할 수 있어요*</span>`,
+          () => showToast("7곳 중 3곳을 직접 터치하거나 걸어가 A 누르세요!")
+        );
+      }
+    }
+
+    function renderDaebudoHitboxes() {
+      clearHitboxes();
+      GAME_DATA.daebudoShops.forEach(shop => {
+        const picked = hoppangPicks.includes(shop.id);
+        const btn = document.createElement("button");
+        btn.className = "hitbox-btn";
+        btn.style.left = shop.left + "%";
+        btn.style.top = shop.top + "%";
+        btn.setAttribute("aria-label", shop.name);
+        btn.innerHTML = `<div class="hitbox-ring ${picked ? 'hitbox-checked' : ''}">${picked ? '✕' : ''}</div>`;
+        btn.onclick = () => pickDaebudoShop(shop);
+        hitboxLayer.appendChild(btn);
+      });
+    }
+
+    function pickDaebudoShop(shop) {
+      if (isLocked || hoppangPicks.includes(shop.id) || hoppangPicks.length >= 3) return;
+      hoppangPicks.push(shop.id);
+      renderDaebudoHitboxes();
+      Sound.bad();
+      const leftTries = 3 - hoppangPicks.length;
+      setMission(`기회: ${leftTries}/3 · 전설의 호빵 찾기`);
+
+      openModal(`
+        <div class="text-center space-y-2 py-1">
+          <div class="text-base font-bold text-rose-600">⚠️ 실패 ⚠️</div>
+          <div class="text-sm font-bold text-amber-900">${shop.name}</div>
+          <div class="bg-[#f9ebd2] border-2 border-[#2b211a] rounded-xl p-2.5 text-xs sm:text-sm">
+            ${shop.icon} ${shop.msg}
+          </div>
+          <button id="shop-ok" class="retro-btn btn-amber w-full py-2 text-xs">
+            ${leftTries <= 0 ? "결과 확인하기" : `계속 찾기 (기회: ${leftTries}/3)`}
+          </button>
+        </div>
+      `, true);
+
+      document.getElementById("shop-ok").onclick = () => {
+        Sound.beep();
+        closeModal();
+        if (leftTries <= 0) showHoppangResult();
+      };
+    }
+
+    function showHoppangResult() {
+      state.puppy.sad = true;
+      state.puppy.x = Math.max(12, state.player.x - 10);
+      state.puppy.y = state.player.y + 1;
+      openModal(`
+        <div class="text-center space-y-2.5">
+          <div class="text-4xl">🐶💧</div>
+          <p class="text-xs sm:text-sm font-bold">전설의 호빵 찾기를 실패하여<br/>댕댕이가 매우 배고파합니다.</p>
+          <div class="flex flex-col gap-2">
+            <button id="hp-a" class="retro-btn btn-coral py-2.5 text-xs">A. 어쩔 수 없네~ 그냥 가자~ (행복도 -10)</button>
+            <button id="hp-b" class="retro-btn btn-mint py-2.5 text-xs">B. 시무룩한 댕댕이를 쓰다듬어준다 (철벽 -10, 행복도 +10)</button>
+          </div>
+        </div>
+      `);
+      document.getElementById("hp-a").onclick = () => {
+        Sound.bad(); state.puppyHappiness -= 10; updateHUD();
+        openModal(`
+          <div class="text-center space-y-2">
+            <div class="text-4xl">😢</div>
+            <p class="text-xs">강아지가 서글프게 웁니다. (행복도 -10)</p>
+            <button id="to-s2" class="retro-btn btn-amber w-full py-2 text-xs">Stage 2. 동굴 탐험으로 ▶</button>
+          </div>
+        `);
+        document.getElementById("to-s2").onclick = () => { closeModal(); goScene("ch1_s2"); };
+      };
+      document.getElementById("hp-b").onclick = () => {
+        Sound.good(); state.puppy.sad = false; state.wallLv = Math.max(0, state.wallLv - 10); state.puppyHappiness += 10; updateHUD();
+        openModal(`
+          <div class="text-center space-y-2">
+            <div class="text-4xl">✨🐶✨</div>
+            <div class="text-sm font-bold text-emerald-700">[이상 증상: 철벽수치 -10]</div>
+            <p class="text-xs">쓰다듬을 받은 댕댕이 행복도 +10 상승!</p>
+            <button id="to-s2" class="retro-btn btn-amber w-full py-2 text-xs">Stage 2. 동굴 탐험으로 ▶</button>
+          </div>
+        `);
+        document.getElementById("to-s2").onclick = () => { closeModal(); goScene("ch1_s2"); };
+      };
+    }
+
+    /**
+     * =========================================================================
+     * Ch.1-2: 동굴 탐험 (bg_ch1_2.png + 좀비 니키 추격전)
+     * =========================================================================
+     */
+    function setupCh1Stage2(skipPopup) {
+      setBackground("ch1_2");
+      resetZombieRun();
+      if (!skipPopup) {
+        openMissionPopup(
+          "📜 좀비 니키를 피해 탈출하고 살아남으세요!",
+          `평화로운 동굴에 광기서린 <b>니키</b>가 출몰했습니다.<br/>우측 하단 출구 문(🚪)으로 탈출하세요!<br/><span class="text-rose-700 font-bold text-xs">목숨: ❤️❤️❤️ (3개)</span>`,
+          () => { zombieState.active = true; }
+        );
+      } else {
+        zombieState.active = true;
+      }
+    }
+
+    function resetZombieRun() {
+      state.player.x = 16; state.player.y = 14;
+      state.puppy.x = 24; state.puppy.y = 14;
+      state.puppy.carried = false; state.puppy.sad = false;
+      state.puppyFollowing = true;
+      zombieState = { active: false, tripped: false, pickedUp: false, lives: 3, zx: 76, zy: 22, exitX: 86, exitY: 85 };
+      setMission("좀비 니키를 피해 우측 하단 출구로! ❤️❤️❤️");
+    }
+
+    function triggerPuppyTrip() {
+      zombieState.tripped = true;
+      zombieState.active = false;
+      state.puppy.sad = true;
+      Sound.bad();
+      openModal(`
+        <div class="text-center space-y-2.5">
+          <div class="text-base font-bold text-rose-600">🚨 댕댕이가 넘어졌어요 🚨</div>
+          <div class="text-4xl">🐶💦</div>
+          <p class="text-xs">좀비 니키가 코앞까지 쫓아오고 있습니다!</p>
+          <button id="zb-a" class="retro-btn btn-coral py-2 text-xs w-full">A. 버리고 간다. (댕댕이 행복도 -10)</button>
+          <button id="zb-b" class="retro-btn btn-mint py-2 text-xs w-full">B. 들고 같이 도망간다. (댕댕이 행복도 +10)</button>
+        </div>
+      `, true);
+      document.getElementById("zb-a").onclick = () => {
+        Sound.bad(); zombieState.pickedUp = false; closeModal(); zombieState.active = true;
+      };
+      document.getElementById("zb-b").onclick = () => {
+        Sound.good(); zombieState.pickedUp = true; state.puppy.carried = true; state.puppy.sad = false; closeModal(); zombieState.active = true;
+      };
+    }
+
+    function finishZombieStage(escaped) {
+      zombieState.active = false;
+      if (!escaped) {
+        Sound.bad();
+        openModal(`
+          <div class="text-center space-y-2.5">
+            <div class="text-base font-bold text-rose-600">⚠️ 탈출 실패 ⚠️</div>
+            <div class="text-4xl">🧟‍♀️</div>
+            <p class="text-xs sm:text-sm">니키에게 붙잡혀 윈위시윌로우를 10번 외쳐야 했어요! 으!😣</p>
+            <button id="btn-rz" class="retro-btn btn-amber w-full py-2 text-xs">다시 도전</button>
+          </div>
+        `, true);
+        document.getElementById("btn-rz").onclick = () => { closeModal(); resetZombieRun(); zombieState.active = true; };
+        return;
+      }
+      Sound.fanfare();
+      state.energy += 10;
+      state.puppyHappiness += zombieState.pickedUp ? 10 : -10;
+      updateHUD();
+      openModal(`
+        <div class="text-center space-y-2.5">
+          <div class="text-base font-bold text-emerald-700">🎉 탈출 성공 🎉</div>
+          <div class="text-4xl">🍗</div>
+          <p class="text-xs sm:text-sm">
+            따뜻한 치킨이 보상으로 쥐어졌어요!<br/>
+            · 🍗 Pishow 에너지 +10<br/>
+            ${zombieState.pickedUp ? "· 댕댕이도 치킨을 먹고 행복도 +10 😊" : "· 다리를 절뚝이는 댕댕이 행복도 -10 😥"}
+          </p>
+          <button id="btn-to-ch2" class="retro-btn btn-mint w-full py-2.5 text-xs">◈ Chapter 2 "가을 모험" ▶</button>
+        </div>
+      `);
+      document.getElementById("btn-to-ch2").onclick = () => { closeModal(); goScene("ch2_s1"); };
+    }
+
+    /**
+     * =========================================================================
+     * Ch.2-1: 뜻밖의 밤 산책 (bg_ch2_1.png + 5x5 불 켜짐/꺼짐 퍼즐)
+     * =========================================================================
+     */
+    function setupCh2Stage1(skipPopup) {
+      setBackground("ch2_1");
+      setMission("불이 꺼졌을 때만 5×5 자물쇠 열쇠를 누르세요!");
+      if (!skipPopup) {
+        openMissionPopup(
+          "📜 야간통행 금지령이 내려진 댕댕이의 일탈을 도우세요!",
+          `댕댕이와 밤산책을 하려면 퍼즐을 맞춰 울타리를 열어야 해요!<br/>불이 켜지면 주인이 알아챌 수 있어요..!<br/><span class="text-rose-700 font-bold text-xs">*3번 들키면 울타리는 잠겨요*</span>`,
+          startLockPuzzle
+        );
+      } else startLockPuzzle();
+    }
+
+    function startLockPuzzle() {
+      clearInterval(lockTimer);
+      let lightOn = false, caught = 0;
+      const targets = new Set([2, 6, 8, 12, 16, 22]);
+      const solved = new Set();
+
+      function renderPuzzle() {
+        const pct = Math.round((solved.size / targets.size) * 100);
+        openModal(`
+          <div class="text-center space-y-1.5">
+            <div class="flex items-center justify-between text-[11px] font-bold">
+              <span>들킴: ${caught}/3</span>
+              <span class="${lightOn ? 'text-rose-600' : 'text-emerald-700'}">${lightOn ? '💡 불 켜짐! 멈춰!' : '🌙 어두움 (안전)'}</span>
+              <span>해제: ${pct}%</span>
+            </div>
+            <div class="grid grid-cols-5 gap-1 p-1.5 rounded-xl border-2 border-[#2b211a] ${lightOn ? 'bg-amber-200' : 'bg-[#1f2937]'}">
+              ${Array.from({ length: 25 }).map((_, i) => {
+                const isT = targets.has(i), isD = solved.has(i);
+                return `<button data-p="${i}" class="h-9 rounded border-2 border-[#2b211a] text-xs font-bold ${isD ? 'bg-emerald-400 text-[#2b211a]' : isT ? 'bg-amber-400 text-[#2b211a]' : 'bg-stone-600/70 text-stone-300'}">${isD ? '✓' : isT ? '🔑' : '·'}</button>`;
+              }).join("")}
+            </div>
+          </div>
+        `);
+        modalCard.querySelectorAll("button[data-p]").forEach(btn => {
+          btn.onclick = () => {
+            const idx = parseInt(btn.dataset.p);
+            if (lightOn) {
+              caught++; Sound.bad(); showToast(`💡 들켰다! (${caught}/3)`);
+              if (caught >= 3) {
+                clearInterval(lockTimer); state.puppyHappiness -= 15; updateHUD();
+                openModal(`
+                  <div class="text-center space-y-2">
+                    <div class="text-base font-bold text-rose-600">⚠️ 실패 ⚠️</div>
+                    <p class="text-xs">아이고 들키고 말았네요! (행복도 -15)</p>
+                    <button id="lk-retry" class="retro-btn btn-amber w-full py-2 text-xs">다시 도전</button>
+                  </div>
+                `, true);
+                document.getElementById("lk-retry").onclick = () => startLockPuzzle();
+              } else renderPuzzle();
+              return;
+            }
+            if (targets.has(idx) && !solved.has(idx)) {
+              solved.add(idx); Sound.good();
+              if (solved.size >= targets.size) {
+                clearInterval(lockTimer);
+                state.wallLv = Math.max(0, state.wallLv - 10); state.puppyHappiness += 15; updateHUD(); Sound.fanfare();
+                closeModal();
+                playMotoTransition("🎉 일탈 성공! 밤바다 드라이브 중~", "ch2_s2");
+              } else renderPuzzle();
+            } else Sound.beep();
+          };
+        });
+      }
+
+      renderPuzzle();
+      lockTimer = setInterval(() => {
+        if (state.scene !== "ch2_s1" || modalOverlay.classList.contains("hidden")) { clearInterval(lockTimer); return; }
+        lightOn = Math.random() < 0.36;
+        renderPuzzle();
+      }, 1450);
+    }
+
+    /**
+     * =========================================================================
+     * Ch.2-2: 생일 도시락 (bg_ch2_2.png -> bg_ch2_2_2.png 가방 컷씬 -> 미니게임)
+     * =========================================================================
+     */
+    function setupCh2Stage2(skipPopup) {
+      setBackground("ch2_2");
+      setMission("사랑의 도시락을 사수하세요!");
+      if (!skipPopup) {
+        openModal(`
+          <div class="text-center space-y-2">
+            <div class="text-3xl">📦</div>
+            <p class="text-xs sm:text-sm font-bold">똑똑! 문 밖에 놓인 박스가 있습니다.</p>
+            <button id="box-open" class="retro-btn btn-amber w-full py-2 text-xs">박스를 확인해보시겠습니까?</button>
+          </div>
+        `);
+        document.getElementById("box-open").onclick = () => {
+          Sound.beep();
+          setBackground("ch2_2_bag");
+          openModal(`
+            <div class="text-center space-y-2">
+              <div class="bg-[#f9ebd2] border-2 border-[#2b211a] rounded-xl p-2.5 text-xs italic">
+                "널 위해 만들었어<br/>생일 축하해!<br/>………"
+              </div>
+              <p class="text-xs text-rose-700 font-bold">앗! 갑자기 나타난 고양이가 도시락을 탐냅니다!</p>
+              <button id="box-next" class="retro-btn btn-mint w-full py-2 text-xs">도시락 지키러 가기 ▶</button>
+            </div>
+          `);
+          document.getElementById("box-next").onclick = () => {
+            setBackground("ch2_2");
+            openMissionPopup(
+              "📜 사랑이 담긴 도시락을 빼앗길 수 없어요!",
+              `미역국·돈까스·계란말이·하트를 받아내고<br/>지폐(💵)·고추(🌶️)는 피하세요!<br/><span class="text-xs text-rose-700 font-bold">*목표: 10점 (고양이 방해 주의)*</span>`,
+              startLunchboxCatcher
+            );
+          };
+        };
+      } else {
+        startLunchboxCatcher();
+      }
+    }
+
+    function startLunchboxCatcher() {
+      catcherState = { active: true, px: 50, catX: 25, catDir: 1, hp: 3, score: 0, target: 10, items: [], spawnCd: 18, speed: 0.68 };
+      showToast("화면 좌우 터치/드래그로 Pishow를 움직이세요!");
+    }
+
+    function updateCatcher() {
+      if (!catcherState.active) return;
+      if (keys.left) catcherState.px -= 1.3;
+      if (keys.right) catcherState.px += 1.3;
+      catcherState.px = Math.max(10, Math.min(90, catcherState.px));
+
+      catcherState.catX += catcherState.catDir * (0.36 + catcherState.score * 0.03);
+      if (catcherState.catX < 10 || catcherState.catX > 90) catcherState.catDir *= -1;
+
+      catcherState.spawnCd--;
+      catcherState.speed = 0.65 + catcherState.score * 0.045;
+      if (catcherState.spawnCd <= 0) {
+        const goods = ["🍲", "🍖", "🥚", "💖"];
+        const bads = ["💵", "🌶️"];
+        const isGood = Math.random() < 0.7;
+        catcherState.items.push({
+          x: 10 + Math.random() * 80, y: -4,
+          emoji: isGood ? goods[Math.floor(Math.random() * goods.length)] : bads[Math.floor(Math.random() * bads.length)],
+          good: isGood
+        });
+        catcherState.spawnCd = Math.max(20, 42 - catcherState.score * 2);
+      }
+
+      for (let i = catcherState.items.length - 1; i >= 0; i--) {
+        const it = catcherState.items[i];
+        it.y += catcherState.speed;
+        if (Math.abs(it.x - catcherState.px) < 10 && Math.abs(it.y - 80) < 7) {
+          if (it.good) { Sound.good(); catcherState.score++; }
+          else { Sound.bad(); catcherState.hp--; }
+          catcherState.items.splice(i, 1);
+          continue;
+        }
+        if (it.good && Math.abs(it.x - catcherState.catX) < 8 && Math.abs(it.y - 90) < 6) {
+          Sound.bad(); catcherState.hp--; showToast("🐱 고양이가 음식을 훔쳐갔어요!");
+          catcherState.items.splice(i, 1); continue;
+        }
+        if (it.y > 106) catcherState.items.splice(i, 1);
+      }
+
+      if (catcherState.hp <= 0) {
+        catcherState.active = false; Sound.bad();
+        openModal(`
+          <div class="text-center space-y-2">
+            <div class="text-base font-bold text-rose-600">⚠️ 도시락 사수 실패 ⚠️</div>
+            <p class="text-xs">다시 시도하세요 😭</p>
+            <button id="lc-retry" class="retro-btn btn-amber w-full py-2 text-xs">다시 시도하기</button>
+          </div>
+        `, true);
+        document.getElementById("lc-retry").onclick = () => { closeModal(); startLunchboxCatcher(); };
+      } else if (catcherState.score >= catcherState.target) {
+        catcherState.active = false; Sound.fanfare(); spawnFireworks(95);
+        state.wallLv = 0; state.puppyName = "Nooah"; state.puppyHappiness = Math.min(100, state.puppyHappiness + 20); updateHUD();
+        openModal(`
+          <div class="text-center space-y-2.5">
+            <div class="text-base font-bold text-emerald-700">🎉 도시락 사수 성공 🎉</div>
+            <div class="text-4xl">🍱🎆</div>
+            <p class="text-xs">마음이 말랑해진 Pishow 철벽 Lv.0!</p>
+            <div class="bg-[#f9ebd2] border-2 border-[#2b211a] rounded-xl p-2 text-xs font-bold">
+              널 위해 만들었어<br/>생일 축하해!<br/><span class="text-rose-600 text-base">Nooah</span>
+            </div>
+            <button id="lc-next" class="retro-btn btn-mint w-full py-2 text-xs">Stage 3. 금빛 은행나무 ▶</button>
+          </div>
+        `);
+        document.getElementById("lc-next").onclick = () => { closeModal(); goScene("ch2_s3"); };
+      }
+    }
+
+    /**
+     * =========================================================================
+     * Ch.2-3: 금빛 은행나무 (bg_ch2_3.png -> bg_ch2_3_2.png 클로즈업 미니게임)
+     * =========================================================================
+     */
+    function setupCh2Stage3(skipPopup) {
+      setBackground("ch2_3");
+      ginkgoState = { active: false, score: 0, target: 5, fakeHits: 0, timeLeft: 25, items: [], spawnCd: 14, lastTs: Date.now(), leaves: [] };
+      for (let i = 0; i < 18; i++) ginkgoState.leaves.push({ x: Math.random() * 100, y: Math.random() * 100, s: 0.2 + Math.random() * 0.28 });
+      setMission("빨간 하트(❤️) 5개를 터치하세요!");
+      if (!skipPopup) {
+        openMissionPopup(
+          "📜 은행나무가 주는 선물을 받아요!",
+          `금빛 은행나무 아래 떨어지는 빨간 하트(❤️) 5개를<br/>터치해 행복해지세요!<br/><span class="text-xs text-rose-700 font-bold">(검정하트/빨간원 3번 실수 시 실패)</span>`,
+          () => { setBackground("ch2_3_play"); ginkgoState.active = true; ginkgoState.lastTs = Date.now(); }
+        );
+      } else {
+        setBackground("ch2_3_play");
+        ginkgoState.active = true;
+        ginkgoState.lastTs = Date.now();
+      }
+    }
+
+    function updateGinkgo() {
+      ginkgoState.leaves.forEach(l => {
+        l.y += l.s; l.x += Math.sin(timeTick * 0.03 + l.y * 0.1) * 0.12;
+        if (l.y > 102) { l.y = -3; l.x = Math.random() * 100; }
+      });
+      if (!ginkgoState.active) return;
+      const now = Date.now();
+      ginkgoState.timeLeft -= (now - ginkgoState.lastTs) / 1000;
+      ginkgoState.lastTs = now;
+      ginkgoState.spawnCd--;
+      if (ginkgoState.spawnCd <= 0) {
+        const r = Math.random();
+        const kind = r < 0.56 ? "red" : r < 0.78 ? "black" : "circle";
+        ginkgoState.items.push({ x: 14 + Math.random() * 72, y: 6, vy: 0.42 + Math.random() * 0.28, kind });
+        ginkgoState.spawnCd = 34;
+      }
+      for (let i = ginkgoState.items.length - 1; i >= 0; i--) {
+        ginkgoState.items[i].y += ginkgoState.items[i].vy;
+        if (ginkgoState.items[i].y > 104) ginkgoState.items.splice(i, 1);
+      }
+      if (ginkgoState.fakeHits >= 3 || ginkgoState.timeLeft <= 0) {
+        ginkgoState.active = false; Sound.bad(); state.energy -= 10; updateHUD();
+        openModal(`
+          <div class="text-center space-y-2">
+            <div class="text-base font-bold text-rose-600">⚠️ 하트 받기 실패 ⚠️</div>
+            <p class="text-xs">저런.. 어려우셨군요 ㅠ ㅠ</p>
+            <button id="gk-retry" class="retro-btn btn-amber w-full py-2 text-xs">다시 도전</button>
+          </div>
+        `, true);
+        document.getElementById("gk-retry").onclick = () => { closeModal(); setupCh2Stage3(true); };
+      } else if (ginkgoState.score >= ginkgoState.target) {
+        ginkgoState.active = false; Sound.fanfare(); state.energy += 10; state.puppyHappiness += 10; updateHUD();
+        openModal(`
+          <div class="text-center space-y-2.5">
+            <div class="text-base font-bold text-emerald-700">🎉 하트 받기 성공 🎉</div>
+            <div class="text-4xl">🥟</div>
+            <p class="text-xs">축제 만두를 받았어요! (에너지 & 행복도 상승)<br/><span class="text-rose-700 font-bold">앗! 갑자기 Nooah가 사라졌다!</span></p>
+            <button id="gk-next" class="retro-btn btn-purple w-full py-2 text-xs">◈ Chapter 3 "보스전" ▶</button>
+          </div>
+        `);
+        document.getElementById("gk-next").onclick = () => { closeModal(); goScene("ch3_s1"); };
+      }
+    }
+
+    /**
+     * =========================================================================
+     * Ch.3-1: 어지러운 핼러윈 밤 (bg_ch3_1.png + 단어 매칭)
+     * =========================================================================
+     */
+    function setupCh3Stage1(skipPopup) {
+      setBackground("ch3_1");
+      setMission("너무 어지러워... 진심 단어를 찾으세요!");
+      stageFrame.classList.add("drunk-sway");
+      if (!skipPopup) {
+        openMissionPopup(
+          "📜 어지러워도 할건 해야죠!",
+          `수많은 인파 사이에서 댕댕이를 놓친 당신!<br/>진심 단어 5개를 선택하세요 (오답 3번 시 실패)`,
+          startHalloweenWords
+        );
+      } else startHalloweenWords();
+    }
+
+    function startHalloweenWords() {
+      let score = 0, wrong = 0;
+      function render(shakeIt = false) {
+        const pool = [
+          ...GAME_DATA.drunkWords.good.map(w => ({ w, ok: true })),
+          ...GAME_DATA.drunkWords.bad.map(w => ({ w, ok: false }))
+        ].sort(() => Math.random() - 0.5).slice(0, 9);
+        openModal(`
+          <div class="text-center space-y-1">
+            <div class="text-xs font-bold text-purple-800">🎃 "너무 어지러워..."</div>
+            <div class="text-xs font-bold">정답: ${score}/5 · 실수: ${wrong}/3</div>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 drunk-sway">
+            ${pool.map(p => `<button data-ok="${p.ok}" class="retro-btn py-2.5 px-1 text-xs ${Math.random() > 0.5 ? 'bg-amber-100' : ''}">${p.w}</button>`).join("")}
+          </div>
+        `, shakeIt);
+        modalCard.querySelectorAll("button[data-ok]").forEach(btn => {
+          btn.onclick = () => {
+            if (btn.dataset.ok === "true") {
+              Sound.good(); score++;
+              if (score >= 5) {
+                stageFrame.classList.remove("drunk-sway");
+                state.energy += 10; state.wallLv -= 10; state.puppyHappiness += 10; updateHUD(); Sound.fanfare();
+                openModal(`
+                  <div class="text-center space-y-2.5">
+                    <div class="text-base font-bold text-emerald-700">🎉 단어 맞추기 성공 🎉</div>
+                    <div class="text-4xl">🐶💫</div>
+                    <p class="text-xs">Nooah가 돌아왔어요! (철벽 -10, 행복도 +10)</p>
+                    <button id="h-next" class="retro-btn btn-amber w-full py-2 text-xs">Stage 2. 그만 할래! ▶</button>
+                  </div>
+                `);
+                document.getElementById("h-next").onclick = () => { closeModal(); goScene("ch3_s2"); };
+                return;
+              }
+              render(false);
+            } else {
+              Sound.bad(); wrong++;
+              if (wrong >= 3) {
+                openModal(`
+                  <div class="text-center space-y-2">
+                    <div class="text-base font-bold text-rose-600">⚠️ 단어 맞추기 실패 ⚠️</div>
+                    <p class="text-xs">😯혹시 기억에 문제가 있으신건 아니죠..?</p>
+                    <button id="h-retry" class="retro-btn btn-amber w-full py-2 text-xs">다시 도전</button>
+                  </div>
+                `, true);
+                document.getElementById("h-retry").onclick = () => startHalloweenWords();
+                return;
+              }
+              render(true);
+            }
+          };
+        });
+      }
+      render(false);
+    }
+
+    /**
+     * =========================================================================
+     * Ch.3-2: 그만 할래! (bg_ch3_2.png + 3x3 파티 탈퇴 방어)
+     * =========================================================================
+     */
+    function setupCh3Stage2(skipPopup) {
+      setBackground("ch3_2");
+      setMission("파티 탈퇴를 시도하세요!");
+      if (!skipPopup) {
+        openMissionPopup(
+          "📜 이 파티 이제 그만하고 싶어!",
+          `Pishow: "나는 네 이름 말고는 몰라"<br/>Nooah: "…"<br/><br/>문을 박차고 나가면 파티를 탈퇴할 수 있습니다!`,
+          startPartyLeaveBoard
+        );
+      } else startPartyLeaveBoard();
+    }
+
+    function startPartyLeaveBoard() {
+      let tries = 0;
+      function render(msg = "탈퇴 버튼을 눌러보세요!") {
+        const target = Math.floor(Math.random() * 9);
+        openModal(`
+          <div class="text-center space-y-1">
+            <h3 class="text-sm font-bold">🚪 파티 탈퇴 시도 (${tries}/3)</h3>
+            <p class="text-xs text-rose-700 font-bold">${msg}</p>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 bg-[#ecdab5] p-2 rounded-xl border-2 border-[#2b211a]">
+            ${Array.from({ length: 9 }).map((_, i) => `
+              <button data-i="${i}" class="retro-btn h-12 text-[11px] ${i === target ? 'btn-coral' : 'bg-[#fff8e7]/70'}">
+                ${i === target ? '파티 탈퇴' : '·'}
+              </button>
+            `).join("")}
+          </div>
+        `);
+        modalCard.querySelectorAll("button[data-i]").forEach(btn => {
+          btn.onclick = () => {
+            if (parseInt(btn.dataset.i) === target) {
+              Sound.bad(); tries++;
+              if (tries >= 3) {
+                state.puppyHappiness = 100; updateHUD();
+                openModal(`
+                  <div class="text-center space-y-2.5">
+                    <div class="text-base font-bold text-rose-600">🖐 탈출 실패 🖐</div>
+                    <div class="text-4xl">🐶🔒</div>
+                    <p class="text-xs font-bold">Nooah: "절대 안돼"<br/>결과는 하나뿐!</p>
+                    <button disabled class="retro-btn w-full py-2 text-xs">1. 다시 시도하시겠습니까? (안눌림)</button>
+                    <button id="p-spend" class="retro-btn btn-amber w-full py-2.5 text-xs">2. Nooah와 시간보내기 (행복도 100%)</button>
+                  </div>
+                `, true);
+                document.getElementById("p-spend").onclick = () => { Sound.fanfare(); spawnFireworks(45); closeModal(); goScene("ch3_s3"); };
+              } else {
+                render("🐶 Nooah가 앞을 가로막았어요! \"절대 안돼!\"");
+              }
+            }
+          };
+        });
+      }
+      render();
+    }
+
+    /**
+     * =========================================================================
+     * Ch.3-3: 호랑이 Young 타로 (bg_ch3_3.png)
+     * =========================================================================
+     */
+    function setupCh3Stage3(skipPopup) {
+      setBackground("ch3_3");
+      setMission("호랑이 Young의 타로카드");
+      if (!skipPopup) {
+        openMissionPopup(
+          "🔮 댕댕이가 아른거려요! 어떡하죠? 🔮",
+          `Young: "고민이 있다고?"<br/>마음이 복잡할 때는 호랑이 Young을 찾아가 보세요!<br/><b>“강아지를 입양해도 될까요..?”</b>`,
+          startTarotGame
+        );
+      } else startTarotGame();
+    }
+
+    function startTarotGame() {
+      Sound.shuffle();
+      let picked = [];
+      function render() {
+        openModal(`
+          <div class="text-center space-y-1">
+            <h3 class="text-sm font-bold">🐯 Young의 타로카드</h3>
+            <p class="text-xs text-purple-700 font-bold">2장을 선택해주세요 (${picked.length}/2)</p>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5">
+            ${Array.from({ length: 8 }).map((_, i) => {
+              const p = picked.includes(i);
+              const label = p ? (picked[0] === i ? "💖<br><span class='text-[9px]'>사랑</span>" : "✨<br><span class='text-[9px]'>신뢰</span>") : "☾<br><span class='text-[9px]'>TAROT</span>";
+              return `<button data-t="${i}" ${p ? 'disabled' : ''} class="tarot-card ${p ? 'revealed' : ''} h-16 flex flex-col items-center justify-center font-bold text-sm cursor-pointer">${label}</button>`;
+            }).join("")}
+          </div>
+        `);
+        modalCard.querySelectorAll("button[data-t]").forEach(btn => {
+          btn.onclick = () => {
+            const idx = parseInt(btn.dataset.t);
+            if (picked.includes(idx) || picked.length >= 2) return;
+            picked.push(idx); Sound.good(); render();
+            if (picked.length === 2) {
+              setTimeout(() => {
+                Sound.fanfare();
+                openModal(`
+                  <div class="text-center space-y-2.5">
+                    <div class="flex justify-center gap-3">
+                      <div class="tarot-card revealed w-20 h-24 flex flex-col items-center justify-center font-bold"><span class="text-2xl">💖</span><span class="text-[11px]">사랑</span></div>
+                      <div class="tarot-card revealed w-20 h-24 flex flex-col items-center justify-center font-bold"><span class="text-2xl">✨</span><span class="text-[11px]">신뢰·소망</span></div>
+                    </div>
+                    <p class="text-xs leading-snug">
+                      강아지가 당신을 매우 사랑합니다!<br/>평생 곁에 있겠다며 자신하고 있어요~<br/>충성스러운 강아지를 집에 들이는건 어떠세요?
+                    </p>
+                    <button id="tr-yes" class="retro-btn btn-amber w-full py-2.5 text-xs">YES</button>
+                  </div>
+                `);
+                document.getElementById("tr-yes").onclick = () => {
+                  state.wallLv = -99; updateHUD(); spawnFireworks(100); Sound.fanfare();
+                  openModal(`
+                    <div class="text-center space-y-1.5 border-b-2 border-dashed border-[#2b211a] pb-1.5">
+                      <div class="text-xs font-bold text-rose-600">당신의 철벽이 마이너스 -99LV이 되었습니다!</div>
+                      <h2 class="text-base font-bold">📜 반려견 입양 신청서</h2>
+                    </div>
+                    <div class="bg-[#f9ebd2] border-2 border-[#2b211a] rounded-xl p-2.5 text-xs space-y-1">
+                      <div><b>신청자:</b> Pishow (철벽 Lv.-99)</div>
+                      <div><b>대상 댕댕이:</b> Nooah🐶</div>
+                      <div class="text-rose-700 font-bold">"평생 산책 및 곁에 있어줄 주인을 찾아요!"</div>
+                    </div>
+                    <button id="ad-final-yes" class="retro-btn btn-coral w-full py-2.5 text-xs">[YES! 당신의 반려견으로 맞이합니다]</button>
+                  `);
+                  document.getElementById("ad-final-yes").onclick = () => {
+                    state.adopted = true; state.puppyHappiness = 100; updateHUD(); saveGame(false);
+                    Sound.fanfare(); spawnFireworks(140); setTimeout(() => spawnFireworks(90), 250);
+                    openModal(`
+                      <div class="text-center space-y-2.5">
+                        <div class="text-5xl">🎉🏅</div>
+                        <h3 class="text-base font-bold text-rose-600">정식 입양 완료! (공식 1일)</h3>
+                        <button id="to-ch4" class="retro-btn btn-mint w-full py-2.5 text-xs">◈ Chapter 4 "새로운 모험" ▶</button>
+                      </div>
+                    `);
+                    document.getElementById("to-ch4").onclick = () => { closeModal(); goScene("ch4"); };
+                  };
+                };
+              }, 520);
+            }
+          };
+        });
+      }
+      render();
+    }
+
+    /**
+     * =========================================================================
+     * Ch.4: 새로운 모험 (bg_ch4.png + 6개 정확한 % 히트박스 + 중앙 골드박스)
+     * =========================================================================
+     */
+    function setupCh4() {
+      setBackground("ch4");
+      state.player.x = 50; state.player.y = 66;
+      state.puppy.x = 40; state.puppy.y = 67;
+      state.puppyFollowing = true;
+      state.puppy.carried = false;
+      renderCh4Hitboxes();
+      setMission(`선물박스 (${state.openedMemories.length}/6) ${state.openedMemories.length >= 6 ? '→ 중앙 골드박스!' : ''}`);
+      showToast("반짝이는 선물박스를 직접 터치하세요!");
+    }
+
+    function renderCh4Hitboxes() {
+      clearHitboxes();
+      GAME_DATA.memories.forEach(m => {
+        const opened = state.openedMemories.includes(m.id);
+        const btn = document.createElement("button");
+        btn.className = "hitbox-btn";
+        btn.style.left = m.left + "%";
+        btn.style.top = m.top + "%";
+        btn.innerHTML = `<div class="hitbox-ring ${opened ? 'hitbox-checked' : 'hitbox-pulse'}" style="width:46px;height:46px;">${opened ? '✓' : ''}</div>`;
+        btn.onclick = () => openMemoryCard(m);
+        hitboxLayer.appendChild(btn);
+      });
+
+      const unlocked = state.openedMemories.length >= GAME_DATA.memories.length;
+      const gbtn = document.createElement("button");
+      gbtn.className = "hitbox-btn";
+      gbtn.style.left = GAME_DATA.goldBox.left + "%";
+      gbtn.style.top = GAME_DATA.goldBox.top + "%";
+      gbtn.innerHTML = `<div class="hitbox-ring ${unlocked ? 'hitbox-pulse' : ''}" style="width:76px;height:76px;border-color:${unlocked ? '#fde047' : 'rgba(255,255,255,0.45)'};">${unlocked ? '' : '🔒'}</div>`;
+      gbtn.onclick = () => {
+        if (unlocked) openGoldBoxEnding();
+        else showToast(`🔒 선물박스를 모두 열어주세요 (${state.openedMemories.length}/6)`);
+      };
+      hitboxLayer.appendChild(gbtn);
+    }
+
+    function openMemoryCard(m) {
+      if (!state.openedMemories.includes(m.id)) {
+        state.openedMemories.push(m.id);
+        Sound.good();
+        saveGame(false);
+        renderCh4Hitboxes();
+      } else {
+        Sound.beep();
+      }
+      setMission(`선물박스 (${state.openedMemories.length}/6) ${state.openedMemories.length >= 6 ? '→ 중앙 골드박스 열기!' : ''}`);
+      const photoSrc = m.photo ? (m.photo.startsWith("http") ? m.photo : ASSET_BASE + m.photo) : "";
+      const imgHtml = photoSrc
+        ? `<img src="${photoSrc}" alt="${m.title}" class="w-40 h-32 object-cover mx-auto rounded-lg border-2 border-[#2b211a]" />`
+        : `<div class="w-40 h-28 mx-auto rounded-lg border-2 border-dashed border-[#2b211a] bg-[#f9ebd2] flex items-center justify-center text-4xl">${m.icon}</div>`;
+      openModal(`
+        <div class="bg-white border-2 border-[#2b211a] rounded-xl p-3 text-center space-y-2 shadow">
+          <div class="text-[11px] font-bold text-amber-800">${m.date}</div>
+          <h3 class="text-base font-bold">${m.title}</h3>
+          ${imgHtml}
+          <p class="text-xs sm:text-sm">${m.comment}</p>
+          <button id="mc-ok" class="retro-btn btn-amber w-full py-2 text-xs">확인</button>
+        </div>
+      `);
+      document.getElementById("mc-ok").onclick = closeModal;
+    }
+
+    function openGoldBoxEnding() {
+      Sound.fanfare();
+      spawnFireworks(110);
+      let noScale = 1, yesScale = 1;
+      function draw() {
+        openModal(`
+          <div class="text-center space-y-3 py-1">
+            <div class="text-4xl">🧰✨</div>
+            <p class="text-xs sm:text-sm font-bold leading-snug">
+              댕댕이와 새로운 모험을 떠날 시간이에요!<br/>특별 보상을 수령하시겠습니까?
+            </p>
+            <div class="flex flex-wrap items-center justify-center gap-3 min-h-[60px]">
+              <button id="gb-yes" class="retro-btn btn-coral px-5 py-2 text-xs sm:text-sm" style="transform:scale(${yesScale});">수락하기</button>
+              <button id="gb-no" class="retro-btn px-4 py-1.5 text-xs" style="transform:scale(${noScale});opacity:${Math.max(0.15, noScale)};display:${noScale < 0.25 ? 'none' : 'inline-block'};">거절하기</button>
+            </div>
+          </div>
+        `);
+        document.getElementById("gb-no").onclick = () => {
+          Sound.bad();
+          noScale *= 0.65;
+          yesScale = Math.min(1.42, yesScale + 0.12);
+          draw();
+        };
+        document.getElementById("gb-yes").onclick = () => {
+          Sound.fanfare();
+          spawnFireworks(150);
+          setTimeout(() => spawnFireworks(110), 260);
+          openModal(`
+            <div class="text-center space-y-2.5 py-2">
+              <div class="inline-block px-3 py-0.5 bg-amber-300 border-2 border-[#2b211a] rounded-full text-xs font-bold">
+                ※ 특별보상 2인 여행권 ※
+              </div>
+              <div class="text-5xl">✈️🏖️</div>
+              <div class="bg-[#f9ebd2] border-2 border-[#2b211a] rounded-xl p-3 text-xs sm:text-sm font-bold space-y-1">
+                <div>일정: ${GAME_DATA.tripDate}</div>
+                <div>장소: ${GAME_DATA.tripPlace}</div>
+              </div>
+              <p class="text-xs font-bold text-rose-700">숙박 등 자세한 일정은 자세히 보기를 누르세요♥</p>
+              <a href="${GAME_DATA.itineraryUrl}" target="_blank" rel="noopener noreferrer" class="retro-btn btn-amber inline-block w-full py-2.5 text-xs sm:text-sm no-underline">
+                자세히 보기 ↗
+              </a>
+              <button id="fw-more" class="retro-btn w-full py-1.5 text-xs">🎆 폭죽 더 터뜨리기</button>
+            </div>
+          `);
+          document.getElementById("fw-more").onclick = () => { Sound.fanfare(); spawnFireworks(120); };
+        };
+      }
+      draw();
+    }
+
+    /**
+     * =========================================================================
+     * 도감 & 공통 이벤트
+     * =========================================================================
+     */
+    let codexTab = "chapters";
+    function renderCodex() {
+      document.getElementById("tab-chapters").classList.toggle("bg-[#fff8e7]", codexTab === "chapters");
+      document.getElementById("tab-memories").classList.toggle("bg-[#fff8e7]", codexTab === "memories");
+      if (codexTab === "chapters") {
+        codexBody.innerHTML = GAME_DATA.stages.map(s => `<button data-go="${s.key}" class="retro-btn w-full text-left px-3 py-2 text-xs flex justify-between"><span>${s.label}</span><span class="text-amber-700">이동▶</span></button>`).join("");
+        codexBody.querySelectorAll("button[data-go]").forEach(b => {
+          b.onclick = () => { codexModal.classList.add("hidden"); goScene(b.dataset.go); };
+        });
+      } else {
+        const list = GAME_DATA.memories.filter(m => state.openedMemories.includes(m.id));
+        codexBody.innerHTML = list.length
+          ? list.map(m => `<div class="p-2 rounded-lg border-2 border-[#2b211a] bg-white flex items-center gap-2"><span class="text-xl">${m.icon}</span><div><div class="font-bold">${m.date} ${m.title}</div><div class="text-[11px] text-stone-600">${m.comment}</div></div></div>`).join("")
+          : `<div class="text-center py-6 text-stone-500">아직 열어본 추억 상자가 없어요.</div>`;
+      }
+    }
+
+    document.getElementById("btn-start").onclick = () => { Sound.good(); goScene("prologue"); };
+    document.getElementById("btn-codex").onclick = () => { Sound.beep(); codexModal.classList.remove("hidden"); renderCodex(); };
+    document.getElementById("btn-close-codex").onclick = () => { Sound.beep(); codexModal.classList.add("hidden"); };
+    document.getElementById("tab-chapters").onclick = () => { Sound.beep(); codexTab = "chapters"; renderCodex(); };
+    document.getElementById("tab-memories").onclick = () => { Sound.beep(); codexTab = "memories"; renderCodex(); };
+    document.getElementById("btn-save").onclick = () => saveGame(true);
+    document.getElementById("btn-sound").onclick = e => {
+      Sound.enabled = !Sound.enabled;
+      e.target.textContent = Sound.enabled ? "🔊ON" : "🔇OFF";
+      if (Sound.enabled) Sound.beep();
+    };
+
+    function handleInteract() {
+      if (isLocked) return;
+      if (state.scene === "prologue" && Math.hypot(state.player.x - state.puppy.x, state.player.y - state.puppy.y) < 18) {
+        openPrologueAdoptionModal();
+      } else if (state.scene === "ch1_s1") {
+        for (const s of GAME_DATA.daebudoShops) {
+          if (Math.hypot(state.player.x - s.left, state.player.y - s.top) < 14) { pickDaebudoShop(s); return; }
+        }
+      } else if (state.scene === "ch4") {
+        for (const m of GAME_DATA.memories) {
+          if (Math.hypot(state.player.x - m.left, state.player.y - m.top) < 12) { openMemoryCard(m); return; }
+        }
+      }
+    }
+
+    document.getElementById("btn-action").onclick = handleInteract;
+    window.addEventListener("keydown", e => {
+      if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key)) e.preventDefault();
+      if (e.key === "ArrowUp" || e.key.toLowerCase() === "w") keys.up = true;
+      if (e.key === "ArrowDown" || e.key.toLowerCase() === "s") keys.down = true;
+      if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") keys.left = true;
+      if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") keys.right = true;
+      if (e.key === " " || e.key === "Enter") handleInteract();
+    });
+    window.addEventListener("keyup", e => {
+      if (e.key === "ArrowUp" || e.key.toLowerCase() === "w") keys.up = false;
+      if (e.key === "ArrowDown" || e.key.toLowerCase() === "s") keys.down = false;
+      if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") keys.left = false;
+      if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") keys.right = false;
+    });
+
+    document.querySelectorAll(".dpad-btn").forEach(btn => {
+      const d = btn.dataset.dir;
+      const on = e => { e.preventDefault(); keys[d] = true; btn.classList.add("active"); };
+      const off = e => { e.preventDefault(); keys[d] = false; btn.classList.remove("active"); };
+      btn.addEventListener("touchstart", on, { passive: false });
+      btn.addEventListener("touchend", off, { passive: false });
+      btn.addEventListener("mousedown", on);
+      btn.addEventListener("mouseup", off);
+      btn.addEventListener("mouseleave", off);
+    });
+
+    canvas.addEventListener("pointerdown", e => {
+      const r = canvas.getBoundingClientRect();
+      const px = ((e.clientX - r.left) / (r.width || 1)) * 100;
+      const py = ((e.clientY - r.top) / (r.height || 1)) * 100;
+      if (isLocked) return;
+      if (state.scene === "prologue" && Math.hypot(px - state.puppy.x, py - state.puppy.y) < 12) {
+        openPrologueAdoptionModal();
+      } else if (state.scene === "ch2_s2") {
+        catcherState.px = Math.max(10, Math.min(90, px));
+      } else if (state.scene === "ch2_s3" && ginkgoState.active) {
+        for (let i = ginkgoState.items.length - 1; i >= 0; i--) {
+          const it = ginkgoState.items[i];
+          if (Math.hypot(px - it.x, py - it.y) < 10) {
+            if (it.kind === "red") { Sound.good(); ginkgoState.score++; showToast(`❤️ 하트 획득! (${ginkgoState.score}/5)`); }
+            else { Sound.bad(); ginkgoState.fakeHits++; showToast(`⚠️ 잘못 주웠어요! (${ginkgoState.fakeHits}/3)`); }
+            ginkgoState.items.splice(i, 1);
+            break;
+          }
+        }
+      }
+    });
+
+    /**
+     * =========================================================================
+     * 스프라이트 렌더링 (투명 캔버스 위)
+     * =========================================================================
+     */
+    function drawPishowPx(px, py) {
+      const bob = Math.abs(Math.sin(state.player.walkFrame)) * 3;
+      const y = py - bob;
+      ctx.fillStyle = "rgba(0,0,0,0.28)";
+      ctx.beginPath(); ctx.ellipse(px, py + 14, 13, 5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#374151"; ctx.fillRect(px - 8, y + 6, 6, 8); ctx.fillRect(px + 2, y + 6, 6, 8);
+      ctx.fillStyle = "#1f2428"; ctx.fillRect(px - 11, y - 10, 22, 18);
+      ctx.fillStyle = "#9ca3af"; ctx.fillRect(px - 9, y - 12, 18, 5);
+      ctx.fillStyle = "#f7d5ba"; ctx.fillRect(px - 11, y - 32, 22, 20);
+      ctx.fillStyle = "#2d1e17"; ctx.fillRect(px - 12, y - 36, 24, 10);
+      ctx.strokeStyle = "#1e1b18"; ctx.lineWidth = 2;
+      ctx.strokeRect(px - 9, y - 24, 7, 7); ctx.strokeRect(px + 2, y - 24, 7, 7);
+      ctx.fillStyle = "#1e1b18"; ctx.fillRect(px - 2, y - 21, 4, 2);
+      ctx.fillRect(px - 6, y - 21, 2, 2); ctx.fillRect(px + 5, y - 21, 2, 2);
+    }
+
+    function drawPuppyPx(px, py) {
+      const bob = state.puppy.sad ? 0 : Math.abs(Math.sin(state.puppy.bounce)) * 3.5;
+      const y = py - bob;
+      ctx.fillStyle = "rgba(0,0,0,0.24)";
+      ctx.beginPath(); ctx.ellipse(px, py + 11, 11, 4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#1d1d22";
+      if (state.puppy.sad) {
+        ctx.fillRect(px - 14, y + 1, 28, 10);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(px - 16, y - 1, 5, 9);
+        ctx.fillRect(px + 11, y - 1, 5, 9);
+        ctx.fillRect(px - 6, y + 3, 3, 3);
+        ctx.fillRect(px + 3, y + 3, 3, 3);
+        return;
+      }
+      ctx.fillRect(px - 10, y - 5, 20, 13);
+      ctx.fillRect(px - 10, y - 19, 20, 15);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(px - 13, y - 20, 5, 11);
+      ctx.fillRect(px + 8, y - 20, 5, 11);
+      ctx.fillRect(px - 6, y - 13, 3, 3);
+      ctx.fillRect(px + 3, y - 13, 3, 3);
+      ctx.fillStyle = "#ff85a2";
+      ctx.fillRect(px - 2, y - 9, 4, 2);
+    }
+
+    function update() {
+      timeTick++;
+      updateFx();
+      if (state.scene === "intro") return;
+      if (state.scene === "transition_moto") {
+        transitionTimer--;
+        if (transitionTimer <= 0) goScene(transitionNext);
+        return;
+      }
+      if (state.scene === "ch2_s2") { updateCatcher(); return; }
+      if (state.scene === "ch2_s3") { updateGinkgo(); return; }
+
+      if (!isLocked && ["prologue", "ch1_s1", "ch1_s2", "ch4"].includes(state.scene)) {
+        let dx = 0, dy = 0;
+        const speed = state.scene === "ch1_s2" ? 0.68 : 0.62;
+        if (keys.up) dy -= 1;
+        if (keys.down) dy += 1;
+        if (keys.left) { dx -= 1; state.player.dir = "left"; }
+        if (keys.right) { dx += 1; state.player.dir = "right"; }
+        if (dx || dy) {
+          const l = Math.hypot(dx, dy);
+          state.player.x = Math.max(8, Math.min(92, state.player.x + (dx / l) * speed));
+          state.player.y = Math.max(state.scene === "ch1_s1" ? 40 : 12, Math.min(90, state.player.y + (dy / l) * speed));
+          state.player.walkFrame += 0.25;
+          if (--stepCd <= 0) { Sound.step(); stepCd = 14; }
+        } else state.player.walkFrame = 0;
+
+        if (state.scene === "prologue" && !state.puppyFollowing) {
+          state.puppy.x = 50 + Math.cos(timeTick * 0.03) * 18;
+          state.puppy.y = 66 + Math.sin(timeTick * 0.03) * 8;
+          state.puppy.bounce += 0.15;
+        } else if (state.puppy.carried) {
+          state.puppy.x = state.player.x;
+          state.puppy.y = state.player.y - 6;
+        } else if (!state.puppy.sad) {
+          const tx = state.player.x + (state.player.dir === "right" ? -9 : 9);
+          const ty = state.player.y + 1;
+          state.puppy.x += (tx - state.puppy.x) * 0.09;
+          state.puppy.y += (ty - state.puppy.y) * 0.09;
+          state.puppy.bounce += 0.16;
+        }
+
+        if (state.scene === "ch1_s2" && zombieState.active) {
+          const zd = Math.hypot(state.player.x - zombieState.zx, state.player.y - zombieState.zy);
+          if (zd > 0.5) {
+            zombieState.zx += ((state.player.x - zombieState.zx) / zd) * 0.25;
+            zombieState.zy += ((state.player.y - zombieState.zy) / zd) * 0.25;
+          }
+          if (!zombieState.tripped && state.player.y > 42) triggerPuppyTrip();
+          if (zd < 7.5) {
+            zombieState.lives--; Sound.bad();
+            if (zombieState.lives <= 0) finishZombieStage(false);
+            else {
+              zombieState.zx = 76; zombieState.zy = 22;
+              state.player.x = 16; state.player.y = 14;
+              setMission(`니키에게 부딪혔어요! 남은 목숨: ${"❤️".repeat(zombieState.lives)}`);
+              showToast(`⚠️ 남은 목숨 ${zombieState.lives}개`);
+            }
+          }
+          if (Math.hypot(state.player.x - zombieState.exitX, state.player.y - zombieState.exitY) < 9.5) finishZombieStage(true);
+        }
+      }
+    }
+
+    function render() {
+      const W = canvas.width, H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+      if (state.scene === "intro") return;
+
+      const toX = p => (p / 100) * W;
+      const toY = p => (p / 100) * H;
+
+      if (state.scene === "prologue" || state.scene === "ch1_s1" || state.scene === "ch4") {
+        drawPishowPx(toX(state.player.x), toY(state.player.y));
+        drawPuppyPx(toX(state.puppy.x), toY(state.puppy.y));
+      } else if (state.scene === "transition_moto") {
+        ctx.fillStyle = "rgba(15, 23, 42, 0.58)";
+        ctx.fillRect(0, 0, W, H);
+        const mx = (W + 80) - ((95 - transitionTimer) * (W / 65));
+        ctx.fillStyle = "#e11d48"; ctx.fillRect(mx - 24, H * 0.62, 48, 16);
+        ctx.fillStyle = "#111827"; ctx.beginPath(); ctx.arc(mx - 14, H * 0.62 + 18, 8, 0, Math.PI * 2); ctx.arc(mx + 14, H * 0.62 + 18, 8, 0, Math.PI * 2); ctx.fill();
+        drawPishowPx(mx - 6, H * 0.62 - 10); drawPuppyPx(mx - 28, H * 0.62 - 14);
+        ctx.fillStyle = "#ffeaa7"; ctx.font = "bold 16px Gowun Dodum, sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(transitionMsg, W / 2, H * 0.35);
+      } else if (state.scene === "ch1_s2") {
+        ctx.font = "30px serif"; ctx.textAlign = "center";
+        ctx.fillText("🚪", toX(zombieState.exitX), toY(zombieState.exitY) + 10);
+        ctx.fillText("🧟‍♀️", toX(zombieState.zx), toY(zombieState.zy) + 10);
+        drawPishowPx(toX(state.player.x), toY(state.player.y));
+        drawPuppyPx(toX(state.puppy.x), toY(state.puppy.y));
+      } else if (state.scene === "ch2_s2") {
+        catcherState.items.forEach(it => { ctx.font = "28px serif"; ctx.textAlign = "center"; ctx.fillText(it.emoji, toX(it.x), toY(it.y)); });
+        drawPishowPx(toX(catcherState.px), toY(80));
+        ctx.font = "28px serif"; ctx.textAlign = "center"; ctx.fillText("🐱", toX(catcherState.catX), toY(91));
+        ctx.fillStyle = "rgba(43,33,26,0.8)"; ctx.fillRect(10, 42, 195, 24);
+        ctx.fillStyle = "#fde68a"; ctx.font = "bold 13px Gowun Dodum, sans-serif"; ctx.textAlign = "left";
+        ctx.fillText(`HP:${"❤️".repeat(catcherState.hp)}  도시락:${catcherState.score}/${catcherState.target}`, 16, 59);
+      } else if (state.scene === "ch2_s3") {
+        ctx.fillStyle = "#eab308";
+        ginkgoState.leaves.forEach(l => ctx.fillRect(toX(l.x), toY(l.y), 7, 5));
+        ginkgoState.items.forEach(it => {
+          ctx.font = "28px serif"; ctx.textAlign = "center";
+          ctx.fillText(it.kind === "red" ? "❤️" : it.kind === "black" ? "🖤" : "🔴", toX(it.x), toY(it.y));
+        });
+        ctx.fillStyle = "rgba(43,33,26,0.8)"; ctx.fillRect(10, 42, 235, 24);
+        ctx.fillStyle = "#fde68a"; ctx.font = "bold 13px Gowun Dodum, sans-serif"; ctx.textAlign = "left";
+        ctx.fillText(`하트:${ginkgoState.score}/5  실수:${ginkgoState.fakeHits}/3  ${Math.max(0, Math.ceil(ginkgoState.timeLeft))}s`, 16, 59);
+      }
+    }
+
+    function loop() {
+      update();
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener("load", () => {
+      loadGame();
+      goScene("intro");
+      loop();
+    });
+  </script>
+</body>
+</html>
