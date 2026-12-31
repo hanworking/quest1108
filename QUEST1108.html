@@ -178,6 +178,7 @@
       justify-content: center;
       cursor: pointer;
       overflow: hidden;
+      touch-action: manipulation;
     }
     #title-card-overlay.hidden {
       display: none;
@@ -190,6 +191,7 @@
       object-fit: cover;
       object-position: center;
       image-rendering: pixelated;
+      pointer-events: none;
     }
     #title-card-fallback {
       position: relative;
@@ -201,9 +203,14 @@
       flex-direction: column;
       align-items: center;
       gap: 10px;
+      pointer-events: none;
+    }
+    #title-card-fallback.hidden {
+      display: none;
     }
     .tap-blink {
       animation: tapBlink 1.3s ease-in-out infinite;
+      pointer-events: none;
     }
     @keyframes tapBlink {
       0%, 100% { opacity: 1; transform: translateX(-50%) scale(1); }
@@ -579,7 +586,6 @@
         ch4:   { file: "title_ch4.png",   sub: "CHAPTER 4", title: "새로운모험" },
         ch4_1: { file: "title_ch4_1.png", sub: "FINAL STAGE", title: "보물찾기" }
       },
-      // 도감/챕터 이동 시 어떤 간지 카드를 순서대로 보여줄지 정의
       sceneTitleSequence: {
         ch1_s1: ["ch1", "ch1_1"],
         ch1_s2: ["ch1_2"],
@@ -618,7 +624,6 @@
         { key: "ch3_s3", label: "Ch.3-3: 호랑이 Young 타로" },
         { key: "ch4", label: "Ch.4: 새로운 모험 (보물찾기)" }
       ],
-      // Ch.1-1 대부도 7개 상점 정확한 % 좌표 (bg_ch1_1.png 원본 비율 기준)
       daebudoShops: [
         { id: 0, left: 11, top: 61, name: "더라탄", icon: "🙍‍♂️", msg: "왜 커피샵에서 호빵을 찾으세요???" },
         { id: 1, left: 29, top: 53, name: "원조호빵집", icon: "👩‍🌾", msg: "어쩌죠ㅠㅠ 호빵은 시즌상품이라.." },
@@ -632,7 +637,6 @@
         good: ["취중진담", "애탄다", "쥐락펴락", "도시락", "누나", "♥", "강성진담", "산이", "홍대준서"],
         bad: ["헌팅", "인스타", "태블릿", "폭탄주", "술게임", "할로윈", "홍대", "술", "게임"]
       },
-      // Ch.4 노을 마을 6개 선물박스 + 중앙 골드박스 정확한 % 좌표
       memories: [
         { id: "m1", left: 37, top: 20, date: "11/10", icon: "🎬", title: "하트 오브 비스트", comment: "연인이 되어 나란히 손잡고 본 첫 영화!", photo: "" },
         { id: "m2", left: 79, top: 15, date: "11/13", icon: "🏡", title: "춘천 1박 2일", comment: "심박수 160 돌파했던 첫 여행!", photo: "" },
@@ -746,9 +750,10 @@
     let stepCd = 0;
     let toastTimer = null;
 
-    // 타이틀(간지) 카드 큐
+    // 타이틀(간지) 카드 큐 & 중복 방지 락
     let titleCardQueue = [];
     let titleCardCallback = null;
+    let titleCardLock = false;
 
     // 씬별 런타임 변수
     let hoppangPicks = [];
@@ -760,9 +765,6 @@
     let ginkgoState = { active: false, score: 0, target: 5, fakeHits: 0, timeLeft: 25, items: [], spawnCd: 14, lastTs: 0, leaves: [] };
     let lockTimer = null;
 
-    /**
-     * 챕터 / 스테이지 간지 이미지 표시 (터치해서 넘기기)
-     */
     function showNextTitleCard() {
       if (titleCardQueue.length === 0) {
         titleCardOverlay.classList.add("hidden");
@@ -785,24 +787,39 @@
       setMission("");
       titleCardImg.style.opacity = "0";
       titleCardFallback.classList.add("hidden");
-      tcfSub.textContent = card.sub;
-      tcfTitle.textContent = card.title;
+      tcfSub.textContent = "";
+      tcfTitle.textContent = "";
 
       titleCardImg.onload = () => {
         titleCardImg.style.opacity = "1";
         titleCardFallback.classList.add("hidden");
+        tcfSub.textContent = "";
+        tcfTitle.textContent = "";
       };
       titleCardImg.onerror = () => {
         titleCardImg.style.opacity = "0";
+        tcfSub.textContent = card.sub;
+        tcfTitle.textContent = card.title;
         titleCardFallback.classList.remove("hidden");
       };
       titleCardImg.src = ASSET_BASE + card.file;
       if (titleCardImg.complete && titleCardImg.naturalWidth > 0) {
         titleCardImg.style.opacity = "1";
         titleCardFallback.classList.add("hidden");
+        tcfSub.textContent = "";
+        tcfTitle.textContent = "";
       }
 
       titleCardOverlay.classList.remove("hidden");
+    }
+
+    function advanceTitleCard(e) {
+      if (titleCardOverlay.classList.contains("hidden") || titleCardLock) return;
+      if (e) e.preventDefault();
+      titleCardLock = true;
+      Sound.beep();
+      showNextTitleCard();
+      setTimeout(() => { titleCardLock = false; }, 250);
     }
 
     function showTitleCards(cardKeys, onComplete) {
@@ -828,13 +845,8 @@
       }
     }
 
-    titleCardOverlay.addEventListener("click", () => {
-      if (titleCardOverlay.classList.contains("hidden")) return;
-      Sound.beep();
-      showNextTitleCard();
-    });
+    titleCardOverlay.addEventListener("pointerdown", advanceTitleCard);
 
-    // 이미지 원본 비율에 맞춰 stage-content 크기를 정확히 고정 (히트박스 좌표 밀림 방지)
     function syncStageContentBox() {
       const fr = stageFrame.getBoundingClientRect();
       const fw = fr.width || 360;
@@ -1073,9 +1085,6 @@
       updateHUD();
     }
 
-    /**
-     * 프롤로그: 입양 신청서 & 심사 탈락
-     */
     function openPrologueAdoptionModal() {
       Sound.beep();
       openModal(`
@@ -1115,9 +1124,6 @@
       };
     }
 
-    /**
-     * Ch.1-1: 대부도
-     */
     function setupCh1Stage1(skipPopup) {
       setBackground("ch1_1");
       hoppangPicks = [];
@@ -1219,9 +1225,6 @@
       };
     }
 
-    /**
-     * Ch.1-2: 동굴 탐험 (좀비 니키 추격전)
-     */
     function setupCh1Stage2(skipPopup) {
       setBackground("ch1_2");
       resetZombieRun();
@@ -1301,9 +1304,6 @@
       document.getElementById("btn-to-ch2").onclick = () => transitionToScene("ch2_s1");
     }
 
-    /**
-     * Ch.2-1: 뜻밖의 밤 산책
-     */
     function setupCh2Stage1(skipPopup) {
       setBackground("ch2_1");
       setMission("야간통행 금지령이 내려진 밤 마을");
@@ -1372,7 +1372,7 @@
             if (lightOn) {
               caught++;
               Sound.bad();
-              showToast(`💡 불 켜졌을 때 움직여 들켰다! (${caught}/3)`);
+              showToast(`💡 불 켜졌을 때 동작 금지!! (${caught}/3)`);
               checkFailOrContinue(true);
               return;
             }
@@ -1439,9 +1439,6 @@
       }, 1350);
     }
 
-    /**
-     * Ch.2-2: Happy *****day
-     */
     function setupCh2Stage2(skipPopup) {
       setBackground("ch2_2");
       setMission("집 안 · 누군가 찾아온 것 같다");
@@ -1558,9 +1555,6 @@
       }
     }
 
-    /**
-     * Ch.2-3: 금빛 은행나무
-     */
     function setupCh2Stage3(skipPopup) {
       setBackground("ch2_3");
       ginkgoState = { active: false, score: 0, target: 5, fakeHits: 0, timeLeft: 25, items: [], spawnCd: 14, lastTs: Date.now(), leaves: [] };
@@ -1623,9 +1617,6 @@
       }
     }
 
-    /**
-     * Ch.3-1: 어지러운 핼러윈 밤
-     */
     function setupCh3Stage1(skipPopup) {
       setBackground("ch3_1");
       setMission("너무 어지러워... 진심 단어를 찾으세요!");
@@ -1695,9 +1686,6 @@
       render(false);
     }
 
-    /**
-     * Ch.3-2: 그만 할래!
-     */
     function setupCh3Stage2(skipPopup) {
       setBackground("ch3_2");
       setMission("파티 탈퇴를 시도하세요!");
@@ -1737,9 +1725,9 @@
                   <div class="text-center space-y-2.5">
                     <div class="text-base font-bold text-rose-600">🖐 탈출 실패 🖐</div>
                     <div class="text-4xl">🐶🔒</div>
-                    <p class="text-xs font-bold">Nooah: "절대 안돼"<br/>결과는 하나뿐!</p>
-                    <button disabled class="retro-btn w-full py-2 text-xs">1. 다시 시도하시겠습니까? (안눌림)</button>
-                    <button id="p-spend" class="retro-btn btn-amber w-full py-2.5 text-xs">2. Nooah와 시간보내기 (행복도 100%)</button>
+                    <p class="text-xs font-bold">Nooah: "절대 안돼"<br/></p>
+                    <button disabled class="retro-btn w-full py-2 text-xs">1. 다시 시도하시겠습니까?</button>
+                    <button id="p-spend" class="retro-btn btn-amber w-full py-2.5 text-xs">2. Nooah와 시간보내기</button>
                   </div>
                 `, true);
                 document.getElementById("p-spend").onclick = () => {
@@ -1757,16 +1745,13 @@
       render();
     }
 
-    /**
-     * Ch.3-3: 호랑이 Young 타로
-     */
     function setupCh3Stage3(skipPopup) {
       setBackground("ch3_3");
       setMission("호랑이 Young의 타로카드");
       if (!skipPopup) {
         openMissionPopup(
           "🔮 댕댕이가 아른거려요! 어떡하죠? 🔮",
-          `Young: "고민이 있다고?"<br/>마음이 복잡할 때는 호랑이 Young을 찾아가 보세요!<br/><b>“강아지를 입양해도 될까요..?”</b>`,
+          마음이 복잡할 때는<br/>호랑이 Young을 찾아가 보세요!<br/><br/>Young: "고민이 있다고?"<br/><b>Pishow: “강아지를 입양해도 될까요..?”</b>,
           startTarotGame
         );
       } else startTarotGame();
@@ -1844,9 +1829,6 @@
       render();
     }
 
-    /**
-     * Ch.4: 새로운 모험 (보물찾기)
-     */
     function setupCh4() {
       setBackground("ch4");
       state.player.x = 50; state.player.y = 66;
@@ -1994,8 +1976,7 @@
 
     function handleInteract() {
       if (!titleCardOverlay.classList.contains("hidden")) {
-        Sound.beep();
-        showNextTitleCard();
+        advanceTitleCard();
         return;
       }
       if (isLocked) return;
@@ -2014,12 +1995,12 @@
 
     document.getElementById("btn-action").onclick = handleInteract;
     window.addEventListener("keydown", e => {
-      if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key)) e.preventDefault();
+      if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key) || e.code === "Space") e.preventDefault();
       if (e.key === "ArrowUp" || e.key.toLowerCase() === "w") keys.up = true;
       if (e.key === "ArrowDown" || e.key.toLowerCase() === "s") keys.down = true;
       if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") keys.left = true;
       if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") keys.right = true;
-      if (e.key === " " || e.key === "Enter") handleInteract();
+      if (e.key === " " || e.code === "Space" || e.key === "Enter") handleInteract();
     });
     window.addEventListener("keyup", e => {
       if (e.key === "ArrowUp" || e.key.toLowerCase() === "w") keys.up = false;
