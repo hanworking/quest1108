@@ -113,7 +113,7 @@
       background: #1b1730;
     }
 
-    /* 실제 배경 이미지 + 히트박스 + 캔버스를 모두 묶는 100% 정렬 프레임 */
+    /* 배경 컨테이너 (중앙 정렬) */
     #stage-frame {
       position: relative;
       width: 100%;
@@ -121,9 +121,17 @@
       border-radius: 9px;
       overflow: hidden;
       background-color: #241b38;
-      background-size: cover;
-      background-position: center;
-      background-repeat: no-repeat;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 실제 이미지와 히트박스/캔버스를 1:1로 정확히 겹치는 내부 래퍼 */
+    #stage-content {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
       image-rendering: pixelated;
     }
 
@@ -139,7 +147,7 @@
       transition: opacity 0.25s ease;
     }
 
-    /* 인트로 전용 오버레이 (이미지 속 로고/캐릭터를 가리지 않고 이름표와 버튼만 배치) */
+    /* 인트로 전용 오버레이 */
     #intro-overlay {
       position: absolute;
       inset: 0;
@@ -159,7 +167,7 @@
       pointer-events: auto;
     }
 
-    /* 게임 캔버스 (투명 배경 위에서 Pishow / 댕댕이 / 좀비 / 낙하물 렌더링) */
+    /* 게임 캔버스 */
     #game-canvas {
       position: absolute;
       inset: 0;
@@ -171,7 +179,7 @@
       z-index: 10;
     }
 
-    /* 히트박스 레이어 (이미지 위 정확한 % 좌표) */
+    /* 히트박스 레이어 */
     #hitbox-layer {
       position: absolute;
       inset: 0;
@@ -188,6 +196,17 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      padding: 0;
+    }
+    .hitbox-shop {
+      width: 19%;
+      height: 18%;
+      border-radius: 12px;
+      transition: background 0.12s, transform 0.12s;
+    }
+    .hitbox-shop:active {
+      background: rgba(255, 248, 231, 0.28);
+      transform: translate(-50%, -50%) scale(0.95);
     }
     .hitbox-ring {
       width: 58px;
@@ -197,10 +216,27 @@
       background: rgba(255, 248, 231, 0.08);
       box-shadow: 0 0 0 2px rgba(43, 33, 26, 0.25);
       transition: transform 0.15s, background 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
     .hitbox-btn:active .hitbox-ring {
       transform: scale(0.92);
       background: rgba(251, 191, 36, 0.28);
+    }
+    .hitbox-checked-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(43, 33, 26, 0.78);
+      border: 2.5px solid #fde68a;
+      color: #fff;
+      font-size: 18px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
     }
     .hitbox-checked {
       background: rgba(43, 33, 26, 0.55);
@@ -216,6 +252,16 @@
     @keyframes pulseRing {
       0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.55); }
       50% { transform: scale(1.07); box-shadow: 0 0 18px 4px rgba(251, 191, 36, 0.75); }
+    }
+
+    /* 장면 전환용 하단 스토리 박스 (배경 사진을 가리지 않게 아래쪽에만 표시) */
+    #scene-caption-bar {
+      position: absolute;
+      left: 50%;
+      bottom: 10px;
+      transform: translateX(-50%);
+      width: 92%;
+      z-index: 30;
     }
 
     /* 하단 컴팩트 컨트롤 바 */
@@ -364,28 +410,33 @@
     <!-- 메인 게임 스테이지 -->
     <main id="game-wrap" class="retro-panel p-1 relative">
       <div id="stage-frame">
-        <img id="stage-bg-img" alt="stage background" />
-        <canvas id="game-canvas"></canvas>
-        <div id="hitbox-layer"></div>
+        <div id="stage-content">
+          <img id="stage-bg-img" alt="stage background" />
+          <canvas id="game-canvas"></canvas>
+          <div id="hitbox-layer"></div>
 
-        <!-- 인트로 전용 오버레이 (bg_intro.png 위 이름표 + GAME START 버튼만 표시) -->
-        <div id="intro-overlay">
-          <span class="intro-pill bg-amber-200 text-[#2b211a]" style="left: 38%; top: 84%;">???</span>
-          <span class="intro-pill bg-[#fff8e7] text-[#2b211a]" style="left: 62%; top: 84%;">Pishow</span>
-          <div style="position:absolute; left:50%; bottom:3.2%; transform:translateX(-50%); pointer-events:auto;">
-            <button id="btn-start" class="retro-btn btn-amber px-8 py-2.5 text-sm sm:text-base tracking-wider whitespace-nowrap">
-              ▶ GAME START
-            </button>
+          <!-- 인트로 전용 오버레이 -->
+          <div id="intro-overlay">
+            <span class="intro-pill bg-amber-200 text-[#2b211a]" style="left: 38%; top: 84%;">???</span>
+            <span class="intro-pill bg-[#fff8e7] text-[#2b211a]" style="left: 62%; top: 84%;">Pishow</span>
+            <div style="position:absolute; left:50%; bottom:3.2%; transform:translateX(-50%); pointer-events:auto;">
+              <button id="btn-start" class="retro-btn btn-amber px-8 py-2.5 text-sm sm:text-base tracking-wider whitespace-nowrap">
+                ▶ GAME START
+              </button>
+            </div>
           </div>
         </div>
 
-        <!-- 상단 미션/기회 배너 -->
-        <div id="mission-banner" class="hidden absolute top-2 left-1/2 -translate-x-1/2 max-w-[94%] bg-[#2b211a]/92 text-amber-300 border-2 border-amber-300 px-3 py-0.5 rounded-full text-[11px] font-bold z-20 whitespace-nowrap overflow-hidden text-ellipsis shadow">
+        <!-- 상단 미션/기회 배너 (가독성을 위해 흰색 배경 적용) -->
+        <div id="mission-banner" class="hidden absolute top-2 left-1/2 -translate-x-1/2 max-w-[94%] bg-white text-[#2b211a] border-2 border-[#2b211a] px-3 py-1 rounded-full text-[11px] font-bold z-20 whitespace-nowrap overflow-hidden text-ellipsis shadow-md">
           미션
         </div>
 
+        <!-- 하단 장면 전환/컷씬 대화 박스 -->
+        <div id="scene-caption-bar" class="hidden"></div>
+
         <!-- 토스트 알림 -->
-        <div id="toast" class="hidden absolute top-10 left-1/2 -translate-x-1/2 max-w-[92%] bg-[#2b211a] text-amber-200 border-2 border-amber-300 px-3.5 py-1 rounded-full text-xs font-bold z-50 text-center shadow-lg">
+        <div id="toast" class="hidden absolute top-11 left-1/2 -translate-x-1/2 max-w-[92%] bg-[#2b211a] text-amber-200 border-2 border-amber-300 px-3.5 py-1 rounded-full text-xs font-bold z-50 text-center shadow-lg">
           알림
         </div>
 
@@ -435,14 +486,6 @@
   </div>
 
   <script>
-    /**
-     * =========================================================================
-     * [커스터마이징 설정 영역] GAME_DATA
-     * - 모든 이미지는 ASSET_BASE 루트 폴더에 저장되어 있습니다.
-     * - memories[].photo 에 실제 추억 사진 URL(또는 파일명)을 넣으면 바로 표시됩니다.
-     * - itineraryUrl 에 상세 일정표 주소를 수정하실 수 있습니다.
-     * =========================================================================
-     */
     const ASSET_BASE = "https://hanworking.github.io/quest1108/";
 
     const GAME_DATA = {
@@ -492,15 +535,15 @@
         { key: "ch3_s3", label: "Ch.3-3: 호랑이 Young 타로" },
         { key: "ch4", label: "Ch.4: 새로운 모험 (보물찾기)" }
       ],
-      // Ch.1-1 대부도 7개 상점 정확한 % 좌표
+      // Ch.1-1 대부도 7개 상점 정확한 % 좌표 (bg_ch1_1.png 원본 비율 기준)
       daebudoShops: [
-        { id: 0, left: 14, top: 48, name: "더라탄", icon: "🙍‍♂️", msg: "왜 커피샵에서 호빵을 찾으세요???" },
-        { id: 1, left: 31, top: 41, name: "원조호빵집", icon: "👩‍🌾", msg: "어쩌죠ㅠㅠ 호빵은 시즌상품이라.." },
-        { id: 2, left: 50, top: 45, name: "30년전통 맛집", icon: "👩‍💼", msg: "아쉽게도 눈앞에서 품절" },
-        { id: 3, left: 68, top: 41, name: "김가네 만둣집", icon: "🙍‍♀️", msg: "만두🥟만두🥟만두🥟" },
-        { id: 4, left: 87, top: 48, name: "대부도진짜호빵집", icon: "🤵", msg: "구매 성공! 앗 팥이 없는 그냥 빵입니다." },
-        { id: 5, left: 26, top: 72, name: "발리다", icon: "👩‍🍳", msg: "쉐프 컨디션 난조로 호빵 안팔아요!" },
-        { id: 6, left: 74, top: 72, name: "붕어빵노점", icon: "🙍‍♂️", msg: "찾았습니다! ?호빵으로 둔갑한 호-떡?" }
+        { id: 0, left: 11, top: 61, name: "더라탄", icon: "🙍‍♂️", msg: "왜 커피샵에서 호빵을 찾으세요???" },
+        { id: 1, left: 29, top: 53, name: "원조호빵집", icon: "👩‍🌾", msg: "어쩌죠ㅠㅠ 호빵은 시즌상품이라.." },
+        { id: 2, left: 50, top: 57, name: "30년전통 맛집", icon: "👩‍💼", msg: "아쉽게도 눈앞에서 품절" },
+        { id: 3, left: 71, top: 52, name: "김가네 만둣집", icon: "🙍‍♀️", msg: "만두🥟만두🥟만두🥟" },
+        { id: 4, left: 89, top: 59, name: "대부도진짜호빵집", icon: "🤵", msg: "구매 성공! 앗 팥이 없는 그냥 빵입니다." },
+        { id: 5, left: 24, top: 89, name: "발리다", icon: "👩‍🍳", msg: "쉐프 컨디션 난조로 호빵 안팔아요!" },
+        { id: 6, left: 75, top: 89, name: "붕어빵노점", icon: "🙍‍♂️", msg: "찾았습니다! ?호빵으로 둔갑한 호-떡?" }
       ],
       drunkWords: {
         good: ["취중진담", "애탄다", "쥐락펴락", "도시락", "누나", "♥", "강성진담", "산이", "홍대준서"],
@@ -518,11 +561,6 @@
       goldBox: { left: 50, top: 50 }
     };
 
-    /**
-     * =========================================================================
-     * Web Audio API 8비트 효과음 & 폭죽 파티클
-     * =========================================================================
-     */
     const Sound = {
       enabled: true,
       ctx: null,
@@ -584,11 +622,6 @@
       }
     }
 
-    /**
-     * =========================================================================
-     * 상태 & DOM
-     * =========================================================================
-     */
     const defaultState = {
       scene: "intro",
       wallLv: 99,
@@ -598,12 +631,13 @@
       adopted: false,
       puppyFollowing: false,
       openedMemories: [],
-      player: { x: 50, y: 76, dir: "down", walkFrame: 0 }, // % 좌표 (0~100)
+      player: { x: 50, y: 76, dir: "down", walkFrame: 0 },
       puppy: { x: 35, y: 78, dir: "right", bounce: 0, sad: false, carried: false }
     };
     let state = JSON.parse(JSON.stringify(defaultState));
 
     const stageFrame = document.getElementById("stage-frame");
+    const stageContent = document.getElementById("stage-content");
     const stageBgImg = document.getElementById("stage-bg-img");
     const introOverlay = document.getElementById("intro-overlay");
     const hitboxLayer = document.getElementById("hitbox-layer");
@@ -611,6 +645,7 @@
     const canvas = document.getElementById("game-canvas");
     const ctx = canvas.getContext("2d");
     const missionBanner = document.getElementById("mission-banner");
+    const sceneCaptionBar = document.getElementById("scene-caption-bar");
     const modalOverlay = document.getElementById("modal-overlay");
     const modalCard = document.getElementById("modal-card");
     const codexModal = document.getElementById("codex-modal");
@@ -633,26 +668,65 @@
     let ginkgoState = { active: false, score: 0, target: 5, fakeHits: 0, timeLeft: 25, items: [], spawnCd: 14, lastTs: 0, leaves: [] };
     let lockTimer = null;
 
+    // 이미지 원본 비율에 맞춰 stage-content 크기를 정확히 고정 (히트박스 좌표 밀림 방지)
+    function syncStageContentBox() {
+      const fr = stageFrame.getBoundingClientRect();
+      const fw = fr.width || 360;
+      const fh = fr.height || 520;
+      const useContain = ["ch1_s1", "ch4"].includes(state.scene);
+
+      if (useContain && stageBgImg.naturalWidth > 0 && stageBgImg.naturalHeight > 0) {
+        const imgRatio = stageBgImg.naturalWidth / stageBgImg.naturalHeight;
+        const frameRatio = fw / fh;
+        let w = fw, h = fh;
+        if (imgRatio > frameRatio) {
+          w = fw;
+          h = Math.round(fw / imgRatio);
+        } else {
+          h = fh;
+          w = Math.round(fh * imgRatio);
+        }
+        stageContent.style.width = w + "px";
+        stageContent.style.height = h + "px";
+        stageBgImg.style.objectFit = "fill";
+      } else {
+        stageContent.style.width = "100%";
+        stageContent.style.height = "100%";
+        stageBgImg.style.objectFit = "cover";
+      }
+      resizeGameCanvas();
+    }
+
     function setBackground(key) {
       const file = GAME_DATA.backgrounds[key];
       stageFrame.style.background = GAME_DATA.fallbackColors[key] || "#241b38";
       if (!file) {
         stageBgImg.style.opacity = "0";
+        syncStageContentBox();
         return;
       }
-      stageBgImg.onerror = () => { stageBgImg.style.opacity = "0"; };
-      stageBgImg.onload = () => { stageBgImg.style.opacity = "1"; };
+      stageBgImg.onerror = () => {
+        stageBgImg.style.opacity = "0";
+        syncStageContentBox();
+      };
+      stageBgImg.onload = () => {
+        stageBgImg.style.opacity = "1";
+        syncStageContentBox();
+      };
       stageBgImg.src = ASSET_BASE + file;
+      if (stageBgImg.complete && stageBgImg.naturalWidth > 0) {
+        syncStageContentBox();
+      }
     }
 
     function resizeGameCanvas() {
       try {
-        const r = stageFrame.getBoundingClientRect();
+        const r = stageContent.getBoundingClientRect();
         canvas.width = Math.max(300, Math.round(r.width));
-        canvas.height = Math.max(400, Math.round(r.height));
+        canvas.height = Math.max(300, Math.round(r.height));
       } catch (e) {}
     }
-    window.addEventListener("resize", resizeGameCanvas);
+    window.addEventListener("resize", syncStageContentBox);
 
     function showToast(msg) {
       toastEl.textContent = msg;
@@ -667,6 +741,26 @@
         missionBanner.textContent = "📜 " + text;
         missionBanner.classList.remove("hidden");
       }
+    }
+
+    function showSceneCaption(text, btnLabel, onClick) {
+      sceneCaptionBar.innerHTML = `
+        <div class="retro-panel p-2.5 flex flex-col gap-2 bg-white/95">
+          <div class="text-xs sm:text-sm font-bold text-[#2b211a] text-center leading-snug">${text}</div>
+          <button id="scb-btn" class="retro-btn btn-amber w-full py-2 text-xs sm:text-sm">${btnLabel}</button>
+        </div>
+      `;
+      sceneCaptionBar.classList.remove("hidden");
+      document.getElementById("scb-btn").onclick = () => {
+        Sound.beep();
+        hideSceneCaption();
+        onClick();
+      };
+    }
+
+    function hideSceneCaption() {
+      sceneCaptionBar.classList.add("hidden");
+      sceneCaptionBar.innerHTML = "";
     }
 
     function updateHUD() {
@@ -717,11 +811,6 @@
       } catch (e) {}
     }
 
-    /**
-     * =========================================================================
-     * 모달 / 미션 팝업
-     * =========================================================================
-     */
     function openModal(html, shakeIt = false) {
       isLocked = true;
       modalCard.innerHTML = html;
@@ -752,11 +841,6 @@
       document.getElementById("mp-close").onclick = () => { Sound.beep(); closeModal(); };
     }
 
-    /**
-     * =========================================================================
-     * 씬 전환 & 히트박스 렌더링
-     * =========================================================================
-     */
     function clearHitboxes() {
       hitboxLayer.innerHTML = "";
     }
@@ -764,6 +848,7 @@
     function goScene(name, skipMissionPopup = false) {
       clearInterval(lockTimer);
       closeModal();
+      hideSceneCaption();
       clearHitboxes();
       stageFrame.classList.remove("drunk-sway");
       state.scene = name;
@@ -772,7 +857,7 @@
       controlsBar.classList.toggle("hidden-bar", !isExplore);
       introOverlay.style.display = name === "intro" ? "block" : "none";
       canvas.style.display = name === "intro" ? "none" : "block";
-      resizeGameCanvas();
+      syncStageContentBox();
 
       if (name === "intro") {
         setBackground("intro");
@@ -809,6 +894,7 @@
 
     function playMotoTransition(msg, nextScene) {
       clearHitboxes();
+      hideSceneCaption();
       controlsBar.classList.add("hidden-bar");
       transitionMsg = msg;
       transitionNext = nextScene;
@@ -821,9 +907,7 @@
     }
 
     /**
-     * =========================================================================
      * 프롤로그: 입양 신청서 & 심사 탈락
-     * =========================================================================
      */
     function openPrologueAdoptionModal() {
       Sound.beep();
@@ -865,15 +949,13 @@
     }
 
     /**
-     * =========================================================================
-     * Ch.1-1: 대부도 (bg_ch1_1.png + 7개 정확한 % 히트박스)
-     * =========================================================================
+     * Ch.1-1: 대부도 (bg_ch1_1.png 비율 고정 + 어설픈 사각형 제거 + 정확한 터치 영역)
      */
     function setupCh1Stage1(skipPopup) {
       setBackground("ch1_1");
       hoppangPicks = [];
-      state.player.x = 50; state.player.y = 84;
-      state.puppy.x = 40; state.puppy.y = 85;
+      state.player.x = 50; state.player.y = 78;
+      state.puppy.x = 40; state.puppy.y = 79;
       state.puppy.sad = false; state.puppy.carried = false;
       state.puppyFollowing = true;
       renderDaebudoHitboxes();
@@ -883,7 +965,7 @@
         openMissionPopup(
           "📜 전설의 호빵을 찾아라!",
           `댕댕이의 배에서 꼬르륵 소리가 나고 있어요.<br/>대부도의 전설로 내려오는 호빵을 구매해<br/>댕댕이의 행복도를 올려주세요!<br/><span class="text-rose-700 font-bold text-xs">*딱 3번만 선택할 수 있어요*</span>`,
-          () => showToast("7곳 중 3곳을 직접 터치하거나 걸어가 A 누르세요!")
+          () => showToast("7곳 상점 중 3곳을 직접 터치하거나 걸어가 A 누르세요!")
         );
       }
     }
@@ -893,11 +975,11 @@
       GAME_DATA.daebudoShops.forEach(shop => {
         const picked = hoppangPicks.includes(shop.id);
         const btn = document.createElement("button");
-        btn.className = "hitbox-btn";
+        btn.className = "hitbox-btn hitbox-shop";
         btn.style.left = shop.left + "%";
         btn.style.top = shop.top + "%";
         btn.setAttribute("aria-label", shop.name);
-        btn.innerHTML = `<div class="hitbox-ring ${picked ? 'hitbox-checked' : ''}">${picked ? '✕' : ''}</div>`;
+        btn.innerHTML = picked ? `<div class="hitbox-checked-badge">✕</div>` : ``;
         btn.onclick = () => pickDaebudoShop(shop);
         hitboxLayer.appendChild(btn);
       });
@@ -971,9 +1053,7 @@
     }
 
     /**
-     * =========================================================================
-     * Ch.1-2: 동굴 탐험 (bg_ch1_2.png + 좀비 니키 추격전)
-     * =========================================================================
+     * Ch.1-2: 동굴 탐험 (좀비 니키 추격전)
      */
     function setupCh1Stage2(skipPopup) {
       setBackground("ch1_2");
@@ -1055,121 +1135,187 @@
     }
 
     /**
-     * =========================================================================
-     * Ch.2-1: 뜻밖의 밤 산책 (bg_ch2_1.png + 5x5 불 켜짐/꺼짐 퍼즐)
-     * =========================================================================
+     * Ch.2-1: 뜻밖의 밤 산책 (배경 먼저 감상 -> 미션 팝업 -> 두더지형 랜덤 열쇠 & 가짜 열쇠 퍼즐)
      */
     function setupCh2Stage1(skipPopup) {
       setBackground("ch2_1");
-      setMission("불이 꺼졌을 때만 5×5 자물쇠 열쇠를 누르세요!");
+      setMission("야간통행 금지령이 내려진 밤 마을");
       if (!skipPopup) {
-        openMissionPopup(
-          "📜 야간통행 금지령이 내려진 댕댕이의 일탈을 도우세요!",
-          `댕댕이와 밤산책을 하려면 퍼즐을 맞춰 울타리를 열어야 해요!<br/>불이 켜지면 주인이 알아챌 수 있어요..!<br/><span class="text-rose-700 font-bold text-xs">*3번 들키면 울타리는 잠겨요*</span>`,
-          startLockPuzzle
+        // 배경 사진(bg_ch2_1.png)이 가려지지 않도록 하단 대화창으로 먼저 보여주기
+        showSceneCaption(
+          "🌙 고요한 밤, 울타리 안에 갇힌 댕댕이가 꼬리를 흔들며 쳐다봅니다...",
+          "자물쇠 열러 가기 ▶",
+          () => {
+            openMissionPopup(
+              "📜 야간통행 금지령이 내려진 댕댕이의 일탈을 도우세요!",
+              `불이 꺼졌을 때만 <b>진짜 열쇠(🔑)</b>가 튀어나온 칸을 눌러주세요!<br/><span class="text-rose-700 font-bold text-xs">가짜 함정(💣)이나 불 켜진 동안(💡) 누르면 들킵니다! (3번 들킴 실패)</span>`,
+              startLockPuzzle
+            );
+          }
         );
-      } else startLockPuzzle();
+      } else {
+        startLockPuzzle();
+      }
     }
 
     function startLockPuzzle() {
       clearInterval(lockTimer);
-      let lightOn = false, caught = 0;
-      const targets = new Set([2, 6, 8, 12, 16, 22]);
-      const solved = new Set();
+      setMission("불 꺼졌을 때 진짜 열쇠(🔑) 6개를 잡으세요!");
+      let lightOn = false;
+      let caught = 0;
+      let collected = 0;
+      const goal = 6;
+      let board = Array(25).fill(null); // null | "real" | "fake"
 
-      function renderPuzzle() {
-        const pct = Math.round((solved.size / targets.size) * 100);
+      function spawnMoles() {
+        board = Array(25).fill(null);
+        // 불이 꺼졌을 때 진짜 열쇠 2~3개 + 가짜 함정 2개 랜덤 배치
+        const indices = Array.from({ length: 25 }, (_, i) => i).sort(() => Math.random() - 0.5);
+        const realCount = lightOn ? 1 : 2 + Math.floor(Math.random() * 2);
+        const fakeCount = 2;
+        for (let i = 0; i < realCount; i++) board[indices[i]] = "real";
+        for (let i = realCount; i < realCount + fakeCount; i++) board[indices[i]] = "fake";
+      }
+
+      function renderPuzzle(shakeIt = false) {
         openModal(`
           <div class="text-center space-y-1.5">
             <div class="flex items-center justify-between text-[11px] font-bold">
               <span>들킴: ${caught}/3</span>
-              <span class="${lightOn ? 'text-rose-600' : 'text-emerald-700'}">${lightOn ? '💡 불 켜짐! 멈춰!' : '🌙 어두움 (안전)'}</span>
-              <span>해제: ${pct}%</span>
+              <span class="${lightOn ? 'text-rose-600' : 'text-emerald-700'}">${lightOn ? '💡 불 켜짐! 멈춰!' : '🌙 어두움 (터치!)'}</span>
+              <span>열쇠: ${collected}/${goal}</span>
             </div>
+            <div class="text-[10px] text-stone-600 font-bold">진짜(🔑)만 톡! · 가짜(💣) 주의</div>
             <div class="grid grid-cols-5 gap-1 p-1.5 rounded-xl border-2 border-[#2b211a] ${lightOn ? 'bg-amber-200' : 'bg-[#1f2937]'}">
-              ${Array.from({ length: 25 }).map((_, i) => {
-                const isT = targets.has(i), isD = solved.has(i);
-                return `<button data-p="${i}" class="h-9 rounded border-2 border-[#2b211a] text-xs font-bold ${isD ? 'bg-emerald-400 text-[#2b211a]' : isT ? 'bg-amber-400 text-[#2b211a]' : 'bg-stone-600/70 text-stone-300'}">${isD ? '✓' : isT ? '🔑' : '·'}</button>`;
+              ${board.map((cell, i) => {
+                if (cell === "real") {
+                  return `<button data-p="${i}" class="h-10 rounded border-2 border-[#2b211a] bg-amber-300 text-base font-bold shadow">🔑</button>`;
+                } else if (cell === "fake") {
+                  return `<button data-p="${i}" class="h-10 rounded border-2 border-[#2b211a] bg-rose-300 text-base font-bold shadow">💣</button>`;
+                }
+                return `<button data-p="${i}" class="h-10 rounded border-2 border-[#2b211a]/40 bg-stone-600/50 text-stone-400 text-xs">·</button>`;
               }).join("")}
             </div>
           </div>
-        `);
+        `, shakeIt);
+
         modalCard.querySelectorAll("button[data-p]").forEach(btn => {
           btn.onclick = () => {
             const idx = parseInt(btn.dataset.p);
+            const cell = board[idx];
+
             if (lightOn) {
-              caught++; Sound.bad(); showToast(`💡 들켰다! (${caught}/3)`);
-              if (caught >= 3) {
-                clearInterval(lockTimer); state.puppyHappiness -= 15; updateHUD();
-                openModal(`
-                  <div class="text-center space-y-2">
-                    <div class="text-base font-bold text-rose-600">⚠️ 실패 ⚠️</div>
-                    <p class="text-xs">아이고 들키고 말았네요! (행복도 -15)</p>
-                    <button id="lk-retry" class="retro-btn btn-amber w-full py-2 text-xs">다시 도전</button>
-                  </div>
-                `, true);
-                document.getElementById("lk-retry").onclick = () => startLockPuzzle();
-              } else renderPuzzle();
+              caught++;
+              Sound.bad();
+              showToast(`💡 불 켜졌을 때 움직여 들켰다! (${caught}/3)`);
+              checkFailOrContinue(true);
               return;
             }
-            if (targets.has(idx) && !solved.has(idx)) {
-              solved.add(idx); Sound.good();
-              if (solved.size >= targets.size) {
+
+            if (cell === "fake") {
+              caught++;
+              Sound.bad();
+              board[idx] = null;
+              showToast(`💣 가짜 함정이다! (${caught}/3)`);
+              checkFailOrContinue(true);
+              return;
+            }
+
+            if (cell === "real") {
+              collected++;
+              board[idx] = null;
+              Sound.good();
+              if (collected >= goal) {
                 clearInterval(lockTimer);
-                state.wallLv = Math.max(0, state.wallLv - 10); state.puppyHappiness += 15; updateHUD(); Sound.fanfare();
+                state.wallLv = Math.max(0, state.wallLv - 10);
+                state.puppyHappiness += 15;
+                updateHUD();
+                Sound.fanfare();
                 closeModal();
                 playMotoTransition("🎉 일탈 성공! 밤바다 드라이브 중~", "ch2_s2");
-              } else renderPuzzle();
-            } else Sound.beep();
+                return;
+              }
+              renderPuzzle(false);
+            } else {
+              Sound.beep();
+            }
           };
         });
       }
 
-      renderPuzzle();
+      function checkFailOrContinue(shakeIt) {
+        if (caught >= 3) {
+          clearInterval(lockTimer);
+          state.puppyHappiness -= 15;
+          updateHUD();
+          openModal(`
+            <div class="text-center space-y-2">
+              <div class="text-base font-bold text-rose-600">⚠️ 실패 ⚠️</div>
+              <p class="text-xs">아이고 들키고 말았네요! (행복도 -15)</p>
+              <button id="lk-retry" class="retro-btn btn-amber w-full py-2 text-xs">다시 도전</button>
+            </div>
+          `, true);
+          document.getElementById("lk-retry").onclick = () => startLockPuzzle();
+        } else {
+          renderPuzzle(shakeIt);
+        }
+      }
+
+      spawnMoles();
+      renderPuzzle(false);
       lockTimer = setInterval(() => {
-        if (state.scene !== "ch2_s1" || modalOverlay.classList.contains("hidden")) { clearInterval(lockTimer); return; }
-        lightOn = Math.random() < 0.36;
-        renderPuzzle();
-      }, 1450);
+        if (state.scene !== "ch2_s1" || modalOverlay.classList.contains("hidden")) {
+          clearInterval(lockTimer);
+          return;
+        }
+        lightOn = Math.random() < 0.32;
+        spawnMoles();
+        renderPuzzle(false);
+      }, 1350);
     }
 
     /**
-     * =========================================================================
-     * Ch.2-2: 생일 도시락 (bg_ch2_2.png -> bg_ch2_2_2.png 가방 컷씬 -> 미니게임)
-     * =========================================================================
+     * Ch.2-2: Happy *****day (집 안 풍경 -> 똑똑! 문 열어보러 가기 -> 도시락 가방 사진 -> 박스 열어보기 -> 편지/고양이 -> 미니게임)
      */
     function setupCh2Stage2(skipPopup) {
       setBackground("ch2_2");
-      setMission("사랑의 도시락을 사수하세요!");
+      setMission("집 안 · 누군가 찾아온 것 같다");
       if (!skipPopup) {
-        openModal(`
-          <div class="text-center space-y-2">
-            <div class="text-3xl">📦</div>
-            <p class="text-xs sm:text-sm font-bold">똑똑! 문 밖에 놓인 박스가 있습니다.</p>
-            <button id="box-open" class="retro-btn btn-amber w-full py-2 text-xs">박스를 확인해보시겠습니까?</button>
-          </div>
-        `);
-        document.getElementById("box-open").onclick = () => {
-          Sound.beep();
-          setBackground("ch2_2_bag");
-          openModal(`
-            <div class="text-center space-y-2">
-              <div class="bg-[#f9ebd2] border-2 border-[#2b211a] rounded-xl p-2.5 text-xs italic">
-                "널 위해 만들었어<br/>생일 축하해!<br/>………"
-              </div>
-              <p class="text-xs text-rose-700 font-bold">앗! 갑자기 나타난 고양이가 도시락을 탐냅니다!</p>
-              <button id="box-next" class="retro-btn btn-mint w-full py-2 text-xs">도시락 지키러 가기 ▶</button>
-            </div>
-          `);
-          document.getElementById("box-next").onclick = () => {
-            setBackground("ch2_2");
-            openMissionPopup(
-              "📜 사랑이 담긴 도시락을 빼앗길 수 없어요!",
-              `미역국·돈까스·계란말이·하트를 받아내고<br/>지폐(💵)·고추(🌶️)는 피하세요!<br/><span class="text-xs text-rose-700 font-bold">*목표: 10점 (고양이 방해 주의)*</span>`,
-              startLunchboxCatcher
+        showSceneCaption(
+          "🏠 일이 끝나 집에 들어온 Pishow...<br/><b>똑똑!</b> 갑자기 누군가 문을 두들겼어요.",
+          "문 열어보러 가기 ▶",
+          () => {
+            setBackground("ch2_2_bag");
+            setMission("현관 문 앞");
+            showSceneCaption(
+              "📦 문 앞에 놓인 박스가 있습니다.<br/>박스를 열어보겠습니까?",
+              "박스 확인하기 ▶",
+              () => {
+                openModal(`
+                  <div class="text-center space-y-2.5">
+                    <div class="text-3xl">🍱💌</div>
+                    <p class="text-xs font-bold">예쁘게 만들어진 도시락과 편지가 들어있어요!</p>
+                    <div class="bg-[#f9ebd2] border-2 border-[#2b211a] rounded-xl p-2.5 text-xs italic">
+                      "널 위해 만들었어<br/>생일 축하해!<br/>………"
+                    </div>
+                    <p class="text-xs text-rose-700 font-bold">편지를 다 읽기 전 갑자기 나타난 고양이가 도시락을 탐냅니다!</p>
+                    <button id="box-next" class="retro-btn btn-mint w-full py-2 text-xs">도시락 지키러 가기 ▶</button>
+                  </div>
+                `);
+                document.getElementById("box-next").onclick = () => {
+                  Sound.beep();
+                  setBackground("ch2_2");
+                  setMission("사랑의 도시락을 사수하세요!");
+                  openMissionPopup(
+                    "📜 사랑이 담긴 도시락을 빼앗길 수 없어요!",
+                    `미역국·돈까스·계란말이·하트를 받아내고<br/>지폐(💵)·고추(🌶️)는 피하세요!<br/><span class="text-xs text-rose-700 font-bold">*목표: 10점 (고양이 방해 주의)*</span>`,
+                    startLunchboxCatcher
+                  );
+                };
+              }
             );
-          };
-        };
+          }
+        );
       } else {
         startLunchboxCatcher();
       }
@@ -1248,9 +1394,7 @@
     }
 
     /**
-     * =========================================================================
-     * Ch.2-3: 금빛 은행나무 (bg_ch2_3.png -> bg_ch2_3_2.png 클로즈업 미니게임)
-     * =========================================================================
+     * Ch.2-3: 금빛 은행나무
      */
     function setupCh2Stage3(skipPopup) {
       setBackground("ch2_3");
@@ -1315,9 +1459,7 @@
     }
 
     /**
-     * =========================================================================
-     * Ch.3-1: 어지러운 핼러윈 밤 (bg_ch3_1.png + 단어 매칭)
-     * =========================================================================
+     * Ch.3-1: 어지러운 핼러윈 밤
      */
     function setupCh3Stage1(skipPopup) {
       setBackground("ch3_1");
@@ -1389,9 +1531,7 @@
     }
 
     /**
-     * =========================================================================
-     * Ch.3-2: 그만 할래! (bg_ch3_2.png + 3x3 파티 탈퇴 방어)
-     * =========================================================================
+     * Ch.3-2: 그만 할래!
      */
     function setupCh3Stage2(skipPopup) {
       setBackground("ch3_2");
@@ -1449,9 +1589,7 @@
     }
 
     /**
-     * =========================================================================
-     * Ch.3-3: 호랑이 Young 타로 (bg_ch3_3.png)
-     * =========================================================================
+     * Ch.3-3: 호랑이 Young 타로
      */
     function setupCh3Stage3(skipPopup) {
       setBackground("ch3_3");
@@ -1538,9 +1676,7 @@
     }
 
     /**
-     * =========================================================================
-     * Ch.4: 새로운 모험 (bg_ch4.png + 6개 정확한 % 히트박스 + 중앙 골드박스)
-     * =========================================================================
+     * Ch.4: 새로운 모험 (보물찾기)
      */
     function setupCh4() {
       setBackground("ch4");
@@ -1655,11 +1791,6 @@
       draw();
     }
 
-    /**
-     * =========================================================================
-     * 도감 & 공통 이벤트
-     * =========================================================================
-     */
     let codexTab = "chapters";
     function renderCodex() {
       document.getElementById("tab-chapters").classList.toggle("bg-[#fff8e7]", codexTab === "chapters");
@@ -1753,11 +1884,6 @@
       }
     });
 
-    /**
-     * =========================================================================
-     * 스프라이트 렌더링 (투명 캔버스 위)
-     * =========================================================================
-     */
     function drawPishowPx(px, py) {
       const bob = Math.abs(Math.sin(state.player.walkFrame)) * 3;
       const y = py - bob;
@@ -1822,7 +1948,7 @@
         if (dx || dy) {
           const l = Math.hypot(dx, dy);
           state.player.x = Math.max(8, Math.min(92, state.player.x + (dx / l) * speed));
-          state.player.y = Math.max(state.scene === "ch1_s1" ? 40 : 12, Math.min(90, state.player.y + (dy / l) * speed));
+          state.player.y = Math.max(state.scene === "ch1_s1" ? 50 : 12, Math.min(90, state.player.y + (dy / l) * speed));
           state.player.walkFrame += 0.25;
           if (--stepCd <= 0) { Sound.step(); stepCd = 14; }
         } else state.player.walkFrame = 0;
@@ -1891,6 +2017,7 @@
         drawPishowPx(toX(state.player.x), toY(state.player.y));
         drawPuppyPx(toX(state.puppy.x), toY(state.puppy.y));
       } else if (state.scene === "ch2_s2") {
+        if (!catcherState.active) return;
         catcherState.items.forEach(it => { ctx.font = "28px serif"; ctx.textAlign = "center"; ctx.fillText(it.emoji, toX(it.x), toY(it.y)); });
         drawPishowPx(toX(catcherState.px), toY(80));
         ctx.font = "28px serif"; ctx.textAlign = "center"; ctx.fillText("🐱", toX(catcherState.catX), toY(91));
