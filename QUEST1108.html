@@ -1014,6 +1014,7 @@ const titleCardOverlay = document.getElementById("title-card-overlay");
       closeModal();
       hideSceneCaption();
       clearHitboxes();
+      titleCardOverlay.classList.add("hidden");
       stageFrame.classList.remove("drunk-sway");
       state.scene = name;
 
@@ -1200,7 +1201,7 @@ const titleCardOverlay = document.getElementById("title-card-overlay");
             <button id="to-s2" class="retro-btn btn-amber w-full py-2 text-xs">Stage 2. 동굴 탐험으로 ▶</button>
           </div>
         `);
-        document.getElementById("to-s2").onclick = () => { closeModal(); goScene("ch1_s2"); };
+        document.getElementById("to-s2").onclick = () => transitionToScene("ch1_s2");
       };
       document.getElementById("hp-b").onclick = () => {
         Sound.good(); state.puppy.sad = false; state.wallLv = Math.max(0, state.wallLv - 10); state.puppyHappiness += 10; updateHUD();
@@ -1212,7 +1213,7 @@ const titleCardOverlay = document.getElementById("title-card-overlay");
             <button id="to-s2" class="retro-btn btn-amber w-full py-2 text-xs">Stage 2. 동굴 탐험으로 ▶</button>
           </div>
         `);
-        document.getElementById("to-s2").onclick = () => { closeModal(); goScene("ch1_s2"); };
+        document.getElementById("to-s2").onclick = () => transitionToScene("ch1_s2");
       };
     }
 
@@ -1295,7 +1296,7 @@ const titleCardOverlay = document.getElementById("title-card-overlay");
           <button id="btn-to-ch2" class="retro-btn btn-mint w-full py-2.5 text-xs">◈ Chapter 2 "가을 모험" ▶</button>
         </div>
       `);
-      document.getElementById("btn-to-ch2").onclick = () => { closeModal(); goScene("ch2_s1"); };
+      document.getElementById("btn-to-ch2").onclick = () => transitionToScene("ch2_s1");
     }
 
     /**
@@ -1553,7 +1554,7 @@ const titleCardOverlay = document.getElementById("title-card-overlay");
             <button id="lc-next" class="retro-btn btn-mint w-full py-2 text-xs">Stage 3. 금빛 은행나무 ▶</button>
           </div>
         `);
-        document.getElementById("lc-next").onclick = () => { closeModal(); goScene("ch2_s3"); };
+        document.getElementById("lc-next").onclick = () => transitionToScene("ch2_s3");
       }
     }
 
@@ -1618,7 +1619,7 @@ const titleCardOverlay = document.getElementById("title-card-overlay");
             <button id="gk-next" class="retro-btn btn-purple w-full py-2 text-xs">◈ Chapter 3 "보스전" ▶</button>
           </div>
         `);
-        document.getElementById("gk-next").onclick = () => { closeModal(); goScene("ch3_s1"); };
+        document.getElementById("gk-next").onclick = () => transitionToScene("ch3_s1");
       }
     }
 
@@ -1669,7 +1670,7 @@ const titleCardOverlay = document.getElementById("title-card-overlay");
                     <button id="h-next" class="retro-btn btn-amber w-full py-2 text-xs">Stage 2. 그만 할래! ▶</button>
                   </div>
                 `);
-                document.getElementById("h-next").onclick = () => { closeModal(); goScene("ch3_s2"); };
+                document.getElementById("h-next").onclick = () => transitionToScene("ch3_s2");
                 return;
               }
               render(false);
@@ -1741,7 +1742,7 @@ const titleCardOverlay = document.getElementById("title-card-overlay");
                     <button id="p-spend" class="retro-btn btn-amber w-full py-2.5 text-xs">2. Nooah와 시간보내기</button>
                   </div>
                 `, true);
-                document.getElementById("p-spend").onclick = () => { Sound.fanfare(); spawnFireworks(45); closeModal(); goScene("ch3_s3"); };
+                document.getElementById("p-spend").onclick = () => { Sound.fanfare(); spawnFireworks(45); transitionToScene("ch3_s3"); };
               } else {
                 render("🐶 Nooah가 앞을 가로막았어요! \"절대 안돼!\"");
               }
@@ -1828,7 +1829,7 @@ const titleCardOverlay = document.getElementById("title-card-overlay");
                         <button id="to-ch4" class="retro-btn btn-mint w-full py-2.5 text-xs">◈ Chapter 4 "새로운 모험" ▶</button>
                       </div>
                     `);
-                    document.getElementById("to-ch4").onclick = () => { closeModal(); goScene("ch4"); };
+                    document.getElementById("to-ch4").onclick = () => transitionToScene("ch4");
                   };
                 };
               }, 520);
@@ -1962,7 +1963,7 @@ const titleCardOverlay = document.getElementById("title-card-overlay");
       if (codexTab === "chapters") {
         codexBody.innerHTML = GAME_DATA.stages.map(s => `<button data-go="${s.key}" class="retro-btn w-full text-left px-3 py-2 text-xs flex justify-between"><span>${s.label}</span><span class="text-amber-700">이동▶</span></button>`).join("");
         codexBody.querySelectorAll("button[data-go]").forEach(b => {
-          b.onclick = () => { codexModal.classList.add("hidden"); goScene(b.dataset.go); };
+          b.onclick = () => { codexModal.classList.add("hidden"); transitionToScene(b.dataset.go); };
         });
       } else {
         const list = GAME_DATA.memories.filter(m => state.openedMemories.includes(m.id));
@@ -1985,6 +1986,7 @@ const titleCardOverlay = document.getElementById("title-card-overlay");
     };
 
     function handleInteract() {
+      if (!titleCardOverlay.classList.contains("hidden")) { advanceTitleCard(); return; }
       if (isLocked) return;
       if (state.scene === "prologue" && Math.hypot(state.player.x - state.puppy.x, state.player.y - state.puppy.y) < 18) {
         openPrologueAdoptionModal();
@@ -2006,7 +2008,7 @@ const titleCardOverlay = document.getElementById("title-card-overlay");
       if (e.key === "ArrowDown" || e.key.toLowerCase() === "s") keys.down = true;
       if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") keys.left = true;
       if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") keys.right = true;
-      if (e.key === " " || e.key === "Enter") handleInteract();
+      if (e.key === " " || e.code === "Space" || e.key === "Enter") handleInteract();
     });
     window.addEventListener("keyup", e => {
       if (e.key === "ArrowUp" || e.key.toLowerCase() === "w") keys.up = false;
@@ -2096,7 +2098,7 @@ const titleCardOverlay = document.getElementById("title-card-overlay");
       if (state.scene === "intro") return;
       if (state.scene === "transition_moto") {
         transitionTimer--;
-        if (transitionTimer <= 0) goScene(transitionNext);
+        if (transitionTimer <= 0) transitionToScene(transitionNext);
         return;
       }
       if (state.scene === "ch2_s2") { updateCatcher(); return; }
