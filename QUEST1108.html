@@ -892,19 +892,23 @@
       saveGame(false);
     }
 
-    function playMotoTransition(msg, nextScene) {
-      clearHitboxes();
-      hideSceneCaption();
-      controlsBar.classList.add("hidden-bar");
-      transitionMsg = msg;
-      transitionNext = nextScene;
-      transitionTimer = 95;
-      state.scene = "transition_moto";
-      setBackground("ch2_1");
-      setMission("");
-      Sound.good();
-      updateHUD();
-    }
+    function playMotoTransition(msg, nextScene, bgKey) {
+  clearHitboxes();
+  hideSceneCaption();
+  controlsBar.classList.add("hidden-bar");
+  transitionMsg = msg;
+  transitionNext = nextScene;
+  transitionTimer = 95;
+  state.scene = "transition_moto";
+  
+  // bgKey를 직접 주면 그 배경을 쓰고, 없으면 넘어갈 씬에 맞춰 배경을 설정합니다.
+  const targetBg = bgKey || (nextScene === "ch1_s1" ? "prologue" : nextScene === "ch2_s2" ? "ch2_1" : "ch1_1");
+  setBackground(targetBg);
+  
+  setMission("");
+  Sound.good();
+  updateHUD();
+}
 
     /**
 - 프롤로그: 입양 신청서 & 심사 탈락
